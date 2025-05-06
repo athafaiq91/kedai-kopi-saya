@@ -6,6 +6,7 @@ document.addEventListener("alpine:init", () => {
       { id: 3, name: "Primo Passo", img: "3.jpg", price: 30000 },
       { id: 4, name: "Aceh Gayo", img: "4.jpg", price: 35000 },
       { id: 5, name: "Sumatra Mandheling", img: "5.jpg", price: 40000 },
+      { id: 6, name: "Nusa Tenggara Sumba", img: "6.jpg", price: 45000 },
     ],
   }));
 
@@ -98,14 +99,14 @@ checkoutButton.addEventListener("click", async function (e) {
 
   // minta transaction token menggunakan ajax / fetch
   try {
-    const response = await fetch('php/placeOrder.php', {
-      method: 'POST',
+    const response = await fetch("php/placeOrder.php", {
+      method: "POST",
       body: data,
     });
     const token = await response.text();
     // console.log(token);
     window.snap.pay(token);
-  } catch (err){
+  } catch (err) {
     console.log(err.message);
   }
 });
