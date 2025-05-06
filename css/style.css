@@ -172,7 +172,7 @@ body {
 }
 
 .shopping-cart .item-price {
-  font-size: 1.2rem;
+  font-size: 1.5rem;
 }
 
 .shopping-cart .cart-item #add,
@@ -261,20 +261,6 @@ body {
   mask-image: linear-gradient(rgba(0, 0, 0, 1) 85%, rgba(0, 0, 0, 0));
 }
 
-/* .hero::after {
-  content: "";
-  display: block;
-  position: absolute;
-  width: 100%;
-  height: 30%;
-  bottom: 0;
-  background: linear-gradient(
-    0deg,
-    rgba(1, 1, 3, 1) 8%,
-    rgba(255, 255, 255, 0) 50%
-  );
-} */
-
 .hero .mask-container {
   position: absolute;
   /* background: salmon; */
@@ -326,10 +312,6 @@ body {
   color: #fff;
   background-color: var(--primary);
   border-radius: 0.5rem;
-  -webkit-border-radius: 0.5rem;
-  -moz-border-radius: 0.5rem;
-  -ms-border-radius: 0.5rem;
-  -o-border-radius: 0.5rem;
   box-shadow: 1px 1px 3px rgba(1, 1, 3, 0.5);
 }
 
@@ -425,10 +407,6 @@ body {
 
 .menu .row .menu-card img {
   border-radius: 50%;
-  -webkit-border-radius: 50%;
-  -moz-border-radius: 50%;
-  -ms-border-radius: 50%;
-  -o-border-radius: 50%;
   width: 80%;
 }
 
@@ -535,6 +513,7 @@ body {
   background: none;
   color: #fff;
 }
+
 .contact .row form .btn {
   margin-top: 3rem;
   display: inline-block;
@@ -585,30 +564,6 @@ footer .credit a {
   font-weight: 700;
 }
 
-/* Modal Box */
-/* Item Detail */
-.modal {
-  display: none;
-  position: fixed;
-  z-index: 9999;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  background-color: rgba(0, 0, 0, 0.7);
-}
-
-.modal-container {
-  position: relative;
-  background-color: #fefefe;
-  color: var(--bg);
-  margin: 15% auto;
-  padding: 1.2rem;
-  border: 1px solid #666;
-  width: 80%;
-  animation: animateModal 0.5s;
-}
 
 /* Modal Animation*/
 @keyframes animateModal {
@@ -625,33 +580,6 @@ footer .credit a {
 .modal-container .close-icon {
   position: absolute;
   right: 1rem;
-}
-
-.modal-content {
-  display: flex;
-  flex-wrap: nowrap;
-}
-
-.modal-content img {
-  height: 20rem;
-  margin-right: 2rem;
-  margin-bottom: 2rem;
-}
-
-.modal-content p {
-  font-size: 1.2rem;
-  line-height: 1.8rem;
-  margin-top: 1.2rem;
-}
-
-.modal-content a {
-  display: flex;
-  gap: 1rem;
-  width: 12rem;
-  background-color: var(--primary);
-  color: #fff;
-  margin-top: 1rem;
-  padding: 1rem 1.6rem;
 }
 
 /* Media Queris */
@@ -680,10 +608,6 @@ footer .credit a {
     width: 30rem;
     height: 100vh;
     transition: 0.3s;
-    -webkit-transition: 0.3s;
-    -moz-transition: 0.3s;
-    -ms-transition: 0.3s;
-    -o-transition: 0.3s;
   }
 
   .navbar .navbar-nav.active {
@@ -704,10 +628,6 @@ footer .credit a {
 
   .navbar .navbar-nav a:hover::after {
     transform: scaleX(0.2);
-    -webkit-transform: scaleX(0.2);
-    -moz-transform: scaleX(0.2);
-    -ms-transform: scaleX(0.2);
-    -o-transform: scaleX(0.2);
   }
 
   .navbar .search-form {
@@ -752,10 +672,6 @@ footer .credit a {
 
   .contact .row form {
     padding-top: 0;
-  }
-
-  .modal-content {
-    flex-wrap: wrap;
   }
 }
 
