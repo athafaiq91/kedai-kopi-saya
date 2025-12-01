@@ -1,3 +1,4 @@
+// Modul Alpine.js untuk Produk dan Keranjang Belanja
 document.addEventListener("alpine:init", () => {
   Alpine.data("products", () => ({
     items: [
@@ -15,22 +16,17 @@ document.addEventListener("alpine:init", () => {
     total: 0,
     quantity: 0,
     add(newItem) {
-      // cek apakah ada barang yang sama di cart
       const cartItem = this.items.find((item) => item.id === newItem.id);
 
-      // jika belum ada / cart masih kosong
       if (!cartItem) {
         this.items.push({ ...newItem, quantity: 1, total: newItem.price });
         this.quantity++;
         this.total += newItem.price;
       } else {
-        // jika barang sudah ada, cek apakah barang beda atau sama dengan yang ada di cart
         this.items = this.items.map((item) => {
-          // jika barang berbeda
           if (item.id !== newItem.id) {
             return item;
           } else {
-            // jika barang sudah ada, tambah quantity dan totalnya
             item.quantity++;
             item.total = item.price * item.quantity;
             this.quantity++;
@@ -41,14 +37,10 @@ document.addEventListener("alpine:init", () => {
       }
     },
     remove(id) {
-      // ambil item yang mau diremove berdasarkan id nya
       const cartItem = this.items.find((item) => item.id === id);
 
-      // jika item ;ebih dari 1
       if (cartItem.quantity > 1) {
-        // telusuri  1 1
         this.items = this.items.map((item) => {
-          // jika bukan barang yang di klik
           if (item.id !== id) {
             return item;
           } else {
@@ -60,7 +52,6 @@ document.addEventListener("alpine:init", () => {
           }
         });
       } else if (cartItem.quantity === 1) {
-        // jika barangnya sisa 1
         this.items = this.items.filter((item) => item.id !== id);
         this.quantity--;
         this.total -= cartItem.price;
@@ -69,31 +60,37 @@ document.addEventListener("alpine:init", () => {
   });
 });
 
-// Form Validation
+// Form Validation dan Pengiriman Data Checkout
 const checkoutButton = document.querySelector(".checkout-button");
 checkoutButton.disabled = true;
 
+// Ambil elemen form
 const form = document.querySelector("#checkoutForm");
 
+// Validasi form setiap kali ada input
 form.addEventListener("keyup", function () {
+  let isFilled = true;
   for (let i = 0; i < form.elements.length; i++) {
-    if (form.elements[i].value.length !== 0) {
-      checkoutButton.classList.remove("disabled");
-      checkoutButton.classList.add("disabled");
-    } else {
-      return false;
+    if (form.elements[i].value.length === 0) {
+      isFilled = false;
+      break;
     }
   }
-  checkoutButton.disabled = false;
-  checkoutButton.classList.remove("disabled");
+
+  if (isFilled) {
+    checkoutButton.disabled = false;
+    checkoutButton.classList.remove("disabled");
+  } else {
+    checkoutButton.disabled = true;
+    checkoutButton.classList.add("disabled");
+  }
 });
 
-// kirim data ketika tombol di klik
+// Kirim data ketika tombol di klik
 checkoutButton.addEventListener("click", async function (e) {
   e.preventDefault();
   const formData = new FormData(form);
   const data = new URLSearchParams(formData);
-  const objData = Object.fromEntries(data);
 
   try {
     const response = await fetch("php/placeOrder.php", {
@@ -104,15 +101,15 @@ checkoutButton.addEventListener("click", async function (e) {
     const result = await response.text();
 
     if (result.trim() === "success") {
-      // Menggunakan trim() untuk menghapus spasi kosong tak terlihat
-      alert(
-        "Terima kasih! Pesanan Anda telah kami terima dan tersimpan di Database."
-      );
+      alert("Terima kasih! Pesanan Anda telah kami terima.");
 
-      // Opsional: Kosongkan keranjang belanja setelah sukses
       Alpine.store("cart").items = [];
       Alpine.store("cart").total = 0;
       Alpine.store("cart").quantity = 0;
+
+      form.reset();
+      checkoutButton.disabled = true;
+      checkoutButton.classList.add("disabled");
     } else {
       alert("Gagal menyimpan pesanan: " + result);
     }
@@ -122,21 +119,7 @@ checkoutButton.addEventListener("click", async function (e) {
   }
 });
 
-// format pesan whatsapp
-const formatMessage = (obj) => {
-  return `Data Customer
-        Nama: ${obj.name}
-        Email: ${obj.email}
-        No Hp: ${obj.phone}
-Data Pesanan
-    ${JSON.parse(obj.items).map(
-      (item) => `${item.name} (${item.quantity} x ${rupiah(item.total)}) \n`
-    )}
-TOTAL: ${rupiah(obj.total)}
-Terima kasih.`;
-};
-
-// konversi ke Rupiah
+// Konversi ke Rupiah
 const rupiah = (number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
