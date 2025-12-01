@@ -1,37 +1,25 @@
 <?php
-    /*Install Midtrans PHP Library (https://github.com/Midtrans/midtrans-php)
-composer require midtrans/midtrans-php
+require_once 'connection.php';
 
-Alternatively, if you are not using **Composer**, you can download midtrans-php library 
-(https://github.com/Midtrans/midtrans-php/archive/master.zip), and then require 
-the file manually.   
+// Menerima data dari fetch JS
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    
+    // Ambil data yang dikirim
+    $name = htmlspecialchars($_POST['name']);
+    $email = htmlspecialchars($_POST['email']);
+    $phone = htmlspecialchars($_POST['phone']);
+    $total = $_POST['total'];
+    $items = $_POST['items'];
 
-require_once dirname(__FILE__) . '/pathofproject/Midtrans.php'; */
-require_once dirname(__FILE__) . '/midtrans-php-master/Midtrans.php';
+    // Query insert data
+    $query = "INSERT INTO orders (name, email, phone, total_price, items) VALUES ('$name', '$email', '$phone', '$total', '$items')";
 
-//SAMPLE REQUEST START HERE
-
-// Set your Merchant Server Key
-\Midtrans\Config::$serverKey = 'SB-Mid-server-5gQA3FlElVAcxhenIDz-hy02';
-// Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-\Midtrans\Config::$isProduction = false;
-// Set sanitization on (default)
-\Midtrans\Config::$isSanitized = true;
-// Set 3DS transaction for credit card to true
-\Midtrans\Config::$is3ds = true;
-
-$params = array(
-    'transaction_details' => array(
-        'order_id' => rand(),
-        'gross_amount' => $_POST['total'],
-    ),
-    'item_details' => json_decode($_POST['items'], true),
-    'customer_details' => array(
-        'first_name' => $_POST['name'],
-        'email' => $_POST['email'],
-        'phone' => $_POST['phone'],
-    ),
-);
-
-$snapToken = \Midtrans\Snap::getSnapToken($params);
-echo $snapToken;
+    if (mysqli_query($conn, $query)) {
+        echo "success";
+    } else {
+        echo "error: " . mysqli_error($conn);
+    }
+} else {
+    echo "Metode request tidak valid";
+}
+?>

@@ -94,20 +94,31 @@ checkoutButton.addEventListener("click", async function (e) {
   const formData = new FormData(form);
   const data = new URLSearchParams(formData);
   const objData = Object.fromEntries(data);
-  // const message = formatMessage(objData);
-  // window.open("http://wa.me/6285695842610?text=" + encodeURIComponent(message));
 
-  // minta transaction token menggunakan ajax / fetch
   try {
     const response = await fetch("php/placeOrder.php", {
       method: "POST",
       body: data,
     });
-    const token = await response.text();
-    // console.log(token);
-    window.snap.pay(token);
+
+    const result = await response.text();
+
+    if (result.trim() === "success") {
+      // Menggunakan trim() untuk menghapus spasi kosong tak terlihat
+      alert(
+        "Terima kasih! Pesanan Anda telah kami terima dan tersimpan di Database."
+      );
+
+      // Opsional: Kosongkan keranjang belanja setelah sukses
+      Alpine.store("cart").items = [];
+      Alpine.store("cart").total = 0;
+      Alpine.store("cart").quantity = 0;
+    } else {
+      alert("Gagal menyimpan pesanan: " + result);
+    }
   } catch (err) {
     console.log(err.message);
+    alert("Terjadi kesalahan pada server.");
   }
 });
 
