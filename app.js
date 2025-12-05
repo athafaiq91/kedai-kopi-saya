@@ -1,6 +1,13 @@
-// Modul Alpine.js untuk Produk dan Keranjang Belanja
-document.addEventListener("alpine:init", () => {
-  Alpine.data("products", () => ({
+window.rupiah = (number) => {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(number);
+};
+
+document.addEventListener('alpine:init', function () {
+  Alpine.data('products', () => ({
     items: [
       { id: 1, name: "Robusta Brazil", img: "1.jpg", price: 20000 },
       { id: 2, name: "Arabica Blend", img: "2.jpg", price: 25000 },
@@ -10,120 +17,210 @@ document.addEventListener("alpine:init", () => {
       { id: 6, name: "Nusa Tenggara Sumba", img: "6.jpg", price: 45000 },
     ],
   }));
-
+  
   Alpine.store("cart", {
     items: [],
     total: 0,
     quantity: 0,
+
     add(newItem) {
-      const cartItem = this.items.find((item) => item.id === newItem.id);
-
-      if (!cartItem) {
-        this.items.push({ ...newItem, quantity: 1, total: newItem.price });
+      const found = this.items.find(item => item.id === newItem.id);
+      if (found) {
+        found.quantity++;
+        found.total = found.price * found.quantity;
+        this.total += found.price;
         this.quantity++;
-        this.total += newItem.price;
       } else {
-        this.items = this.items.map((item) => {
-          if (item.id !== newItem.id) {
-            return item;
-          } else {
-            item.quantity++;
-            item.total = item.price * item.quantity;
-            this.quantity++;
-            this.total += item.price;
-            return item;
-          }
-        });
+        this.items.push({ ...newItem, quantity: 1, total: newItem.price });
+        this.total += newItem.price;
+        this.quantity++;
       }
     },
-    remove(id) {
-      const cartItem = this.items.find((item) => item.id === id);
 
-      if (cartItem.quantity > 1) {
-        this.items = this.items.map((item) => {
-          if (item.id !== id) {
-            return item;
-          } else {
-            item.quantity--;
-            item.total = item.price * item.quantity;
-            this.quantity--;
-            this.total -= item.price;
-            return item;
-          }
-        });
-      } else if (cartItem.quantity === 1) {
-        this.items = this.items.filter((item) => item.id !== id);
+    remove(id) {
+      const item = this.items.find(i => i.id === id);
+      if (!item) return;
+      if (item.quantity > 1) {
+        item.quantity--;
+        item.total = item.price * item.quantity;
+        this.total -= item.price;
         this.quantity--;
-        this.total -= cartItem.price;
+      } else {
+        this.items = this.items.filter(i => i.id !== id);
+        this.total -= item.price;
+        this.quantity--;
       }
-    },
+    }
   });
 });
 
-// Form Validation dan Pengiriman Data Checkout
-const checkoutButton = document.querySelector(".checkout-button");
-checkoutButton.disabled = true;
+function showModal(title, message, isSuccess = true) {
+  const modal = document.getElementById('checkoutModal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalMessage = document.getElementById('modalMessage');
+  const modalOkBtn = document.getElementById('modalOkBtn');
 
-// Ambil elemen form
-const form = document.querySelector("#checkoutForm");
+  modalTitle.textContent = title;
+  modalMessage.textContent = message;
+  modalOkBtn.className = 'modal-btn ' + (isSuccess ? 'success-btn' : 'error-btn');
+  modal.classList.add('active');
 
-// Validasi form setiap kali ada input
-form.addEventListener("keyup", function () {
-  let isFilled = true;
-  for (let i = 0; i < form.elements.length; i++) {
-    if (form.elements[i].value.length === 0) {
-      isFilled = false;
-      break;
+  const closeModal = () => modal.classList.remove('active');
+  modalOkBtn.onclick = closeModal;
+  const closeBtn = document.querySelector('.close-modal');
+  if (closeBtn) closeBtn.onclick = closeModal;
+  modal.onclick = (e) => e.target === modal && closeModal();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const checkoutButton = document.querySelector(".checkout-button");
+  const form = document.querySelector("#checkoutForm");
+
+  if (!checkoutButton || !form) {
+    console.warn("Checkout elements not found");
+    return;
+  }
+
+  function sanitizeInput(value) {
+    return value.trim().replace(/[<>'"&]/g, '');
+  }
+
+  function isValidEmail(email) {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+  }
+
+  function isValidPhoneNumber(phone) {
+    const regex = /^[\d\s\+\(\)\-]{8,15}$/;
+    return regex.test(phone) && /\d/.test(phone);
+  }
+
+  function validateForm() {
+    const nameInput = form.querySelector('input[name="name"]');
+    const emailInput = form.querySelector('input[name="email"]');
+    const phoneInput = form.querySelector('input[name="phone"]');
+
+    if (!nameInput || !emailInput || !phoneInput) {
+      return { isValid: false, errors: ['Form fields not found'] };
     }
+
+    const name = sanitizeInput(nameInput.value);
+    const email = sanitizeInput(emailInput.value);
+    const phone = sanitizeInput(phoneInput.value);
+
+    let errors = [];
+    let isValid = true;
+
+    if (!name || name.length < 2) {
+      errors.push('Name must be at least 2 characters long.');
+      isValid = false;
+    }
+    if (!email || !isValidEmail(email)) {
+      errors.push('Please enter a valid email address.');
+      isValid = false;
+    }
+    if (!phone || !isValidPhoneNumber(phone)) {
+      errors.push('Please enter a valid phone number (e.g., 6281234567890).');
+      isValid = false;
+    }
+
+    return { isValid, errors, name, email, phone };
   }
 
-  if (isFilled) {
-    checkoutButton.disabled = false;
-    checkoutButton.classList.remove("disabled");
-  } else {
-    checkoutButton.disabled = true;
-    checkoutButton.classList.add("disabled");
-  }
-});
+  form.addEventListener("input", function (e) {
+    if (e.target.matches('input[name="name"], input[name="email"], input[name="phone"]')) {
+      const name = form.querySelector('input[name="name"]').value.trim();
+      const email = form.querySelector('input[name="email"]').value.trim();
+      const phone = form.querySelector('input[name="phone"]').value.trim();
 
-// Kirim data ketika tombol di klik
-checkoutButton.addEventListener("click", async function (e) {
+      if (name.length >= 2 && email.length > 0 && phone.length >= 8) {
+        checkoutButton.disabled = false;
+        checkoutButton.classList.remove("disabled");
+      } else {
+        checkoutButton.disabled = true;
+        checkoutButton.classList.add("disabled");
+      }
+    }
+  });
+
+form.addEventListener("submit", async function (e) {
   e.preventDefault();
-  const formData = new FormData(form);
-  const data = new URLSearchParams(formData);
+
+  const { isValid, errors, name, email, phone } = validateForm();
+  if (!isValid) {
+    showModal("Validation Error", errors.join('\n'), false);
+    return;
+  }
+
+  const cartItems = Alpine.store('cart').items;
+  const cartTotal = Alpine.store('cart').total;
+
+  if (!cartItems.length || cartTotal <= 0) {
+    showModal("Error", "Cart is empty.", false);
+    return;
+  }
+
+  const itemsInput = document.getElementById('cart-items-json');
+  const totalInput = document.getElementById('cart-total-value');
+
+  if (!itemsInput || !totalInput) {
+    console.error("Hidden input fields not found");
+    showModal("Error", "Form inputs missing.", false);
+    return;
+  }
 
   try {
+    const serializedItems = JSON.stringify(cartItems);
+    itemsInput.value = serializedItems;
+    totalInput.value = cartTotal;
+    
+    console.log("Serialized items:", serializedItems);
+    console.log("Total value:", cartTotal);
+  } catch (error) {
+    console.error("Error serializing items:", error);
+    showModal("Error", "Failed to process order data.", false);
+    return;
+  }
+
+  console.log("Submitting:", { name, email, phone, items: cartItems, total: cartTotal });
+
+  try {
+    const formData = new FormData();
+    formData.append('name', sanitizeInput(name));
+    formData.append('email', sanitizeInput(email));
+    formData.append('phone', sanitizeInput(phone));
+    formData.append('items', itemsInput.value);
+    formData.append('total', totalInput.value);
+
     const response = await fetch("php/placeOrder.php", {
       method: "POST",
-      body: data,
+      body: formData,
     });
 
-    const result = await response.text();
+    const result = (await response.text()).trim();
 
-    if (result.trim() === "success") {
-      alert("Terima kasih! Pesanan Anda telah kami terima.");
-
+    if (result === "success") {
+      showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
       Alpine.store("cart").items = [];
       Alpine.store("cart").total = 0;
       Alpine.store("cart").quantity = 0;
-
       form.reset();
       checkoutButton.disabled = true;
       checkoutButton.classList.add("disabled");
     } else {
-      alert("Gagal menyimpan pesanan: " + result);
+      showModal("Error", "Gagal: " + result, false);
+      console.error("PHP Error:", result);
     }
   } catch (err) {
-    console.log(err.message);
-    alert("Terjadi kesalahan pada server.");
+    console.error("Network Error:", err);
+    showModal("Error", "Kesalahan jaringan.", false);
   }
 });
 
-// Konversi ke Rupiah
-const rupiah = (number) => {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(number);
-};
+  checkoutButton.disabled = true;
+  checkoutButton.classList.add("disabled");
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof feather !== 'undefined') feather.replace();
+});
