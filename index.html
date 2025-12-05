@@ -5,116 +5,133 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kaffa Mystique</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com  " />
+    <link rel="preconnect" href="https://fonts.gstatic.com  " crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins  :ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Feather Icons -->
-    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://unpkg.com/feather-icons  "></script>
 
-    <!-- My Style -->
     <link rel="stylesheet" href="css/style.css" />
 
-    <!-- AlpineJS -->
     <script
       defer
-      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js  "
     ></script>
 
-    <!-- App -->
-    <script src="src/app.js" async></script>
+    <script src="app.js" async></script>
   </head>
-  <body>
-    <!-- Navbar Start -->
+  <body x-data="{ cartOpen: false }" :class="{ 'overflow-hidden': cartOpen }">
     <nav class="navbar" x-data>
-      <a href="#" class="navbar-logo">Kaffa<span>Mystique.</span></a>
+      <a href="#" class="navbar-logo">Kaffa<span>Mystique</span></a>
+
+      <div class="navbar-fill"></div>
 
       <div class="navbar-nav">
-        <a href="#home">Home</a>
-        <a href="#about">Tentang Kami</a>
+        <a href="#about">About Us</a>
         <a href="#menu">Menu</a>
-        <a href="#products">Produk</a>
-        <a href="#contact">Kontak</a>
+        <a href="#products">Products</a>
+        <a href="#contact">Contact</a>
       </div>
 
       <div class="navbar-extra">
-        <a href="#" id="search-button"><i data-feather="search"></i></a>
-        <a href="#" id="shopping-cart-button">
-          <i data-feather="shopping-cart"></i>
-          <span
-            class="quantity-badge"
-            x-show="$store.cart.quantity"
-            x-text="$store.cart.quantity"
-          ></span>
-        </a>
-        <a href="#" id="hamburger-menu"><i data-feather="menu"></i></a>
-      </div>
+          <a href="#" id="shopping-cart-button" @click.prevent="cartOpen = true">
+            <i data-feather="shopping-cart"></i>
+            <span class="quantity-badge" x-show="$store.cart.quantity" x-text="$store.cart.quantity"></span>
+          </a>
+          <a href="#" id="hamburger-menu"><i data-feather="menu"></i></a>
+        </div>
 
-      <!-- Search Form Start -->
-      <div class="search-form">
-        <input type="search" id="search-box" placeholder="cari disini..." />
-        <label for="search-box"><i data-feather="search"></i></label>
-      </div>
-      <!-- Search Form End -->
+      <div
+        class="shopping-cart"
+        x-show="cartOpen"
+        :class="{ 'active': cartOpen }"
+        x-trap="cartOpen"
+        @click.away="cartOpen = false"
+        x-cloak
+      >
+        <button
+          class="close-cart"
+          @click.prevent="cartOpen = false"
+          aria-label="Close cart"
+        >
+          <i data-feather="x"></i>
+        </button>
 
-      <!-- Shopping Cart Start-->
-      <div class="shopping-cart">
-        <template x-for="(item, index) in $store.cart.items" x-key="index">
+
+        <template x-for="(item, index) in $store.cart.items" x-key="item.id">
           <div class="cart-item">
             <img :src="`img/products/${item.img}`" :alt="item.name" />
             <div class="item-detail">
               <h3 x-text="item.name"></h3>
               <div class="item-price">
                 <span x-text="rupiah(item.price)"></span> &times;
-                <button id="remove" @click="$store.cart.remove(item.id)">
-                  &minus;
-                </button>
-                <span x-text="item.quantity"></span>
-                <button id="add" @click="$store.cart.add(item)">&plus;</button>
+
+                <div class="quantity-controls">
+                  <button @click="$store.cart.remove(item.id)" aria-label="Decrease quantity">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                  </button>
+                  <span class="quantity-value" x-text="item.quantity"></span>
+                  <button @click="$store.cart.add(item)" aria-label="Increase quantity">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                  </button>
+                </div>
+
                 &equals;
                 <span x-text="rupiah(item.total)"></span>
               </div>
             </div>
           </div>
         </template>
+
         <h4 x-show="!$store.cart.items.length" style="margin-top: 1rem">
-          Cart is Empty
+          Your cart is empty
         </h4>
         <h4 x-show="$store.cart.items.length">
-          Total : <span x-text="rupiah($store.cart.total)"></span>
+          Total: <span x-text="rupiah($store.cart.total)"></span>
         </h4>
 
         <div class="form-container" x-show="$store.cart.items.length">
-          <form action="" id="checkoutForm">
+          <form action="" method="POST" id="checkoutForm">
             <input
               type="hidden"
               name="items"
               x-model="JSON.stringify($store.cart.items)"
             />
             <input type="hidden" name="total" x-model="$store.cart.total" />
-            <h5>Customer Detail</h5>
+            <h5>Customer Details</h5>
 
             <label for="name">
               <span>Name</span>
-              <input type="text" name="name" id="name" />
+              <input type="text" name="name" id="name" required minlength="2" />
             </label>
 
             <label for="email">
               <span>Email</span>
-              <input type="email" name="email" id="email" />
+              <input type="email" name="email" id="email" required />
             </label>
 
             <label for="phone">
               <span>Phone</span>
-              <input type="number" name="phone" id="phone" autocomplete="off" />
+              <input 
+                type="tel" 
+                name="phone" 
+                id="phone" 
+                required 
+                pattern="[0-9+\s\-()]{8,15}" 
+                title="Enter a valid phone number (e.g., 6281234567890)"
+              />
             </label>
 
             <button
-              class="checkout-button disabled"
+              class="checkout-button"
               type="submit"
               id="checkout-button"
               value="checkout"
@@ -124,104 +141,86 @@
           </form>
         </div>
       </div>
-      <!-- Shopping Cart End-->
-    </nav>
-    <!-- Navbar End -->
 
-    <!-- Hero Section Start -->
+    </nav>
+
     <section class="hero" id="home">
       <div class="mask-container">
         <main class="content">
-          <h1>Mari Nikmati Secangkir <span>Kopi</span></h1>
+          <h1>Enjoy a Cup of <span>Coffee</span></h1>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Similique,
-            placeat!
+            Discover the perfect blend of rich flavors and aromatic excellence
           </p>
         </main>
       </div>
     </section>
-    <!-- Hero Section End -->
 
-    <!-- About Section Start -->
     <section id="about" class="about">
-      <h2><span>Tentang</span> Kami</h2>
+      <h2><span>About</span> Us</h2>
 
       <div class="row">
         <div class="about-img">
-          <img src="img/tentang-kami.jpg" alt="Tentang Kami" />
+          <img src="img/tentang-kami.jpg" alt="About Us" />
         </div>
         <div class="content">
-          <h3>Kenapa memilih kopi kami</h3>
+          <h3>Why choose our coffee?</h3>
           <p>
-            Lorem ipsum dolor sit amet, consectetur adipisicing elit. Impedit
-            eveniet quas eligendi, aliquid minus numquam.
+            We source premium beans from sustainable farms and roast them to perfection
+            to bring you the most authentic coffee experience.
           </p>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Porro
-            consectetur accusamus eius iste quidem odio suscipit nulla vero,
-            laborum molestiae?
+            Our master roasters craft each batch with care, ensuring consistent quality
+            and unforgettable taste in every cup for you.
           </p>
         </div>
       </div>
     </section>
-    <!-- About Section End -->
 
-    <!-- Menu Section Start -->
     <section id="menu" class="menu">
-      <h2><span>Menu</span> Kami</h2>
+      <h2>Our <span>Menu</span></h2>
       <p>
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Nulla ratione
-        recusandae nesciunt? Sequi, magni reiciendis.
+        Explore our carefully curated selection of specialty coffee beverages
       </p>
 
       <div class="row">
         <div class="menu-card">
           <img src="img/menu/1.jpg" alt="Espresso" class="menu-card-img" />
-          <h3 class="menu-card-title">- Espresso -</h3>
-          <p class="menu-card-price">IDR 10K</p>
+          <h3 class="menu-card-title">Espresso</h3>
         </div>
         <div class="menu-card">
           <img src="img/menu/2.jpg" alt="Americano" class="menu-card-img" />
-          <h3 class="menu-card-title">- Americano -</h3>
-          <p class="menu-card-price">IDR 10K</p>
+          <h3 class="menu-card-title">Americano</h3>
         </div>
         <div class="menu-card">
           <img src="img/menu/3.jpg" alt="Latte" class="menu-card-img" />
-          <h3 class="menu-card-title">- Latte -</h3>
-          <p class="menu-card-price">IDR 15K</p>
+          <h3 class="menu-card-title">Latte</h3>
         </div>
         <div class="menu-card">
-          <img src="img/menu/4.jpg" alt="Cappucino" class="menu-card-img" />
-          <h3 class="menu-card-title">- Cappucino -</h3>
-          <p class="menu-card-price">IDR 15K</p>
+          <img src="img/menu/4.jpg" alt="Cappuccino" class="menu-card-img" />
+          <h3 class="menu-card-title">Cappuccino</h3>
         </div>
         <div class="menu-card">
           <img src="img/menu/5.jpg" alt="Matcha Latte" class="menu-card-img" />
-          <h3 class="menu-card-title">- Matcha Latte -</h3>
-          <p class="menu-card-price">IDR 20K</p>
+          <h3 class="menu-card-title">Matcha Latte</h3>
         </div>
         <div class="menu-card">
           <img src="img/menu/6.jpg" alt="Mocha" class="menu-card-img" />
-          <h3 class="menu-card-title">- Mocha -</h3>
-          <p class="menu-card-price">IDR 15K</p>
+          <h3 class="menu-card-title">Mocha</h3>
         </div>
       </div>
     </section>
-    <!-- Menu Section End -->
 
-    <!-- Product Section Start -->
     <section class="products" id="products" x-data="products">
-      <h2><span>Produk Unggulan</span> Kami</h2>
+      <h2>Our <span>Products</span></h2>
       <p>
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Nisi,
-        asperiores at vero sapiente placeat sint.
+        Indulge in our premium coffee beans, ready to brew
       </p>
 
       <div class="row" x-data="products">
         <template x-for="(item, index) in items" x-key="index">
           <div class="product-card">
             <div class="product-icons">
-              <a href="#" @click.prevent="$store.cart.add(item)">
+              <a href="javascript:void(0)" @click.prevent="$store.cart.add(item)">
                 <svg
                   width="24"
                   height="24"
@@ -305,12 +304,10 @@
         </template>
       </div>
     </section>
-    <!-- Product Section End-->
 
-    <!-- Contact Section Start -->
     <section id="contact" class="contact">
-      <h2><span>Kontak</span> Kami</h2>
-      <p>Lorem ipsum, dolor sit amet consectetur adipisicing elit. Non, ex?</p>
+      <h2><span>Contact</span> Us</h2>
+      <p>Have any questions or feedback? Reach out to us!</p>
 
       <div class="row">
         <iframe
@@ -324,49 +321,51 @@
         <form action="">
           <div class="input-group">
             <i data-feather="user"></i>
-            <input type="text" placeholder="Nama" />
+            <input type="text" placeholder="Name" required />
           </div>
           <div class="input-group">
             <i data-feather="mail"></i>
-            <input type="text" placeholder="Email" />
+            <input type="email" placeholder="Email" required />
           </div>
           <div class="input-group">
             <i data-feather="phone"></i>
-            <input type="text" placeholder="No HP" />
+            <input type="tel" placeholder="Phone Number" />
           </div>
-          <button type="submit" class="btn">Kirim Pesan</button>
+          <div class="input-group textarea-group">
+            <i data-feather="message-circle"></i>
+            <textarea placeholder="Your message" required></textarea>
+          </div>
+
+          <p class="form-disclaimer">
+            By sending a message you agree to our <a href="https://youtu.be/EvAhPPejzBQ?si=ARjhUrR2HJv_elPA" target="_blank" rel="noopener">Terms of Service</a>.
+          </p>
+
+          <button type="submit" class="btn">Send</button>
         </form>
       </div>
     </section>
-    <!-- Contact Section End -->
 
-    <!-- Footer start-->
     <footer>
       <div class="socials">
-        <a href="#"><i data-feather="instagram"></i></a>
-        <a href="#"><i data-feather="twitter"></i></a>
-        <a href="#"><i data-feather="facebook"></i></a>
+        <a href="#" aria-label="Instagram"><i data-feather="instagram"></i></a>
+        <a href="#" aria-label="Twitter"><i data-feather="twitter"></i></a>
+        <a href="#" aria-label="Facebook"><i data-feather="facebook"></i></a>
       </div>
 
       <div class="links">
-        <a href="#home">Home</a>
-        <a href="#about">Tentang Kami</a>
-        <a href="#menu">Menu</a>
-        <a href="#contact">Kontak</a>
+        <a href="https://youtu.be/dpXaBVKO8r8?si=w_XkHJSQOQLKdppq" target="_blank" rel="noopener">Careers</a>
+        <a href="https://youtu.be/RBQ0WToKvQ4?si=GOhg8TSz5BzyCb7Y" target="_blank" rel="noopener">Privacy Policy</a>
       </div>
 
       <div class="credit">
-        <p>Created by <a href=""> Kelompok 2</a> | &copy; 2025.</p>
+        <p>Created by <a href="">Kelompok 2</a> | &copy; 2025</p>
       </div>
     </footer>
-    <!-- Footer end-->
 
-    <!-- Feather Icons -->
     <script>
       feather.replace();
     </script>
 
-    <!-- My Javascript -->
     <script src="js/script.js"></script>
   </body>
 </html>
