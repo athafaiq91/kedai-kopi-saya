@@ -46,61 +46,69 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-const getAllScrollLinks = () => {
-  const navLinks = Array.from(document.querySelectorAll('.navbar-nav a[href^="#"]'));
-  const footerLinks = Array.from(document.querySelectorAll('footer a[href^="#"]'));
+  const getAllScrollLinks = () => {
+    const navLinks = Array.from(document.querySelectorAll('.navbar-nav a[href^="#"]'));
+    const footerLinks = Array.from(document.querySelectorAll('footer a[href^="#"]'));
 
-  const hashLinks = [...navLinks, ...footerLinks];
+    const hashLinks = [...navLinks, ...footerLinks];
 
-  const logo = document.querySelector('.navbar-logo');
-  if (logo) {
-    logo.addEventListener('click', (e) => {
-      e.preventDefault();
-      smoothScrollTo(0);
-      navbarNav?.classList.remove('active');
-    });
-  }
-
-  hashLinks.forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      const href = this.getAttribute('href');
-      if (!href || href === '#' || href === '#0') return;
-
-      const targetElement = document.querySelector(href);
-      if (!targetElement) return;
-
-      e.preventDefault();
-      navbarNav?.classList.remove('active');
-
-      const extraOffset = -80;
-      const targetTop = targetElement.offsetTop - navbarHeight - extraOffset;
-      smoothScrollTo(targetTop);
-    });
-  });
-};
-
-const smoothScrollTo = (targetY) => {
-  const start = window.pageYOffset;
-  const startTime = performance.now();
-  const duration = 1500;
-
-  const easeInOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
-  const animateScroll = (currentTime) => {
-    const timeElapsed = currentTime - startTime;
-    const progress = Math.min(timeElapsed / duration, 1);
-    const ease = easeInOutQuad(progress);
-    const scrollTo = start + (targetY - start) * ease;
-
-    window.scrollTo(0, scrollTo);
-
-    if (progress < 25) {
-      requestAnimationFrame(animateScroll);
+    const logo = document.querySelector('.navbar-logo');
+    if (logo) {
+      logo.addEventListener('click', (e) => {
+        e.preventDefault();
+        smoothScrollTo(0);
+        navbarNav?.classList.remove('active');
+      });
     }
+
+    hashLinks.forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        const href = this.getAttribute('href');
+        if (!href || href === '#' || href === '#0') return;
+
+        const targetElement = document.querySelector(href);
+        if (!targetElement) return;
+
+        e.preventDefault();
+        navbarNav?.classList.remove('active');
+
+        const extraOffset = -80;
+        const targetTop = targetElement.offsetTop - navbarHeight - extraOffset;
+        smoothScrollTo(targetTop);
+      });
+    });
   };
 
-  requestAnimationFrame(animateScroll);
-};
+  let scrollAnimationId = null;
 
-getAllScrollLinks();
+  const smoothScrollTo = (targetY) => {
+    if (scrollAnimationId) {
+      cancelAnimationFrame(scrollAnimationId);
+    }
+
+    const start = window.pageYOffset;
+    const startTime = performance.now();
+    const duration = 1500;
+
+    const easeInOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    const animateScroll = (currentTime) => {
+      const timeElapsed = currentTime - startTime;
+      const progress = Math.min(timeElapsed / duration, 1);
+      const ease = easeInOutQuad(progress);
+      const scrollTo = start + (targetY - start) * ease;
+
+      window.scrollTo(0, scrollTo);
+
+      if (progress < 1) {
+        scrollAnimationId = requestAnimationFrame(animateScroll);
+      } else {
+        scrollAnimationId = null;
+      }
+    };
+
+    scrollAnimationId = requestAnimationFrame(animateScroll);
+  };
+
+  getAllScrollLinks();
 });
