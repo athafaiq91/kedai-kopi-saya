@@ -1,6 +1,6 @@
 <?php
 require 'connection.php';
-$kategori = $_GET['kategori']; // 'products' atau 'menu'
+$kategori = $_GET['kategori'];
 
 if (isset($_POST['submit'])) {
     $name = $_POST['name'];
@@ -10,9 +10,7 @@ if (isset($_POST['submit'])) {
     $filename = $_FILES['gambar']['name'];
     $tmp_name = $_FILES['gambar']['tmp_name'];
     
-    // Tentukan folder tujuan (Folder website user)
-    // Sesuaikan path 'img/products' atau 'img/menu'
-    $folder_tujuan = ($kategori == 'products') ? 'products/' : 'menu/';
+    $folder_tujuan = ($kategori == 'products') ? 'products/' : 'other/';
     $path_upload = "../user/img/" . $folder_tujuan . $filename;
 
     move_uploaded_file($tmp_name, $path_upload);

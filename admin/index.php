@@ -4,7 +4,6 @@ if (!isset($_SESSION["login"])) { header("Location: login.php"); exit; }
 require 'connection.php';
 
 $products = mysqli_query($conn, "SELECT * FROM products ORDER BY id DESC");
-$menu = mysqli_query($conn, "SELECT * FROM menu ORDER BY id DESC");
 ?>
 
 <!DOCTYPE html>
@@ -48,38 +47,6 @@ $menu = mysqli_query($conn, "SELECT * FROM menu ORDER BY id DESC");
                                     class="btn btn-warning btn-sm">Edit</a>
                                 <a href="delete.php?kategori=products&id=<?= $row['id']; ?>"
                                     class="btn btn-danger btn-sm" onclick="return confirm('Hapus?')">Hapus</a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header bg-success text-white d-flex justify-content-between">
-                <h4>Daftar Menu (Minuman)</h4>
-                <a href="create.php?kategori=menu" class="btn btn-light btn-sm">+ Tambah Menu</a>
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>Foto</th>
-                            <th>Nama</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($row = mysqli_fetch_assoc($menu)): ?>
-                        <tr>
-                            <td><img src="../user/img/menu/<?= $row['image']; ?>" width="80"></td>
-                            <td><?= $row['name']; ?></td>
-                            <td>
-                                <a href="edit.php?kategori=menu&id=<?= $row['id']; ?>"
-                                    class="btn btn-warning btn-sm">Edit</a>
-                                <a href="delete.php?kategori=menu&id=<?= $row['id']; ?>" class="btn btn-danger btn-sm"
-                                    onclick="return confirm('Hapus?')">Hapus</a>
                             </td>
                         </tr>
                         <?php endwhile; ?>
