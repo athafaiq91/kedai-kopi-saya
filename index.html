@@ -5,25 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KaffaMystique</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap"
-        rel="stylesheet"
-    />
+    href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap"
+    rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <script src="https://unpkg.com/feather-icons"></script>
 
-    <link rel="stylesheet" href="css/style.css" />
-
-    <script 
-        defer 
-        src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"
-    ></script>
-    <script 
-        defer 
-        src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
-    ></script>
+    <script src="js/script.js"></script>
 
     <script src="app.js"></script>
 </head>
@@ -41,6 +38,7 @@
         </div>
 
         <div class="navbar-extra">
+            <a href="#" id="admin"><i data-feather="user-check"></i></a>
             <a href="#" id="shopping-cart-button" @click.prevent="cartOpen = true">
                 <i data-feather="shopping-cart"></i>
                 <span class="quantity-badge" x-show="$store.cart.quantity" x-text="$store.cart.quantity"></span>
@@ -208,7 +206,7 @@
 
     <section class="products" id="products">
         <h2>Our <span>Products</span></h2>
-        <p>Indulge in our premium coffee beans, ready to brew</p>
+        <p>Indulge in our premium coffee beans and brewing equipments</p>
         
         <div class="row" x-data="products">
             <template x-for="item in items" :key="item.id">
@@ -238,6 +236,23 @@
                     </div>
                 </div>
             </template>
+        </div>
+
+        <div id="adminPanel" class="admin-panel" style="display:none; margin-top: 2rem; padding: 1.5rem; background:#f9f9f9; border-radius:8px;">
+        <h3>Manage Products</h3>
+        <form id="productForm">
+            <input type="hidden" id="productId" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
+            <input type="text" id="productName" placeholder="Product Name" required />
+            <input type="number" id="productPrice" placeholder="Price (IDR)" min="1000" required />
+            </div>
+            <input type="text" id="productImg" placeholder="Image filename (e.g. 7.jpg)" required />
+            <button type="submit" id="saveProductBtn" style="margin-right:0.5rem;">Save Product</button>
+            <button type="button" id="cancelEditBtn" style="display:none;" onclick="resetForm()">Cancel</button>
+        </form>
+
+        <h4>Current Products</h4>
+        <ul id="productList" style="list-style:none; padding:0;"></ul>
         </div>
     </section>
 
@@ -297,6 +312,37 @@
             <p>Created by <a href="">Kelompok 2</a> | &copy; 2025</p>
         </div>
     </footer>
+    
+<div id="adminLoginModal" class="modal">
+  <div class="modal-content">
+    <button class="close-modal" aria-label="Close login modal">&times;</button>
+    <div class="modal-header">
+      <h3 class="modal-title">Admin Login</h3>
+    </div>
+    <form id="adminLoginForm">
+      <div style="margin-bottom: 1rem;">
+        <input
+          type="text"
+          name="username"
+          placeholder="Username"
+          required
+          style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
+        />
+      </div>
+      <div style="margin-bottom: 1.5rem;">
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          required
+          style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
+        />
+      </div>
+      <button type="submit" class="modal-btn success-btn" style="width: 100%;">Login</button>
+    </form>
+    <p id="adminLoginMessage" style="color: #dc3545; margin-top: 0.75rem; min-height: 1.2rem;"></p>
+  </div>
+</div>
 
     <div id="checkoutModal" class="modal">
         <div class="modal-content">
@@ -316,6 +362,5 @@
         feather.replace();
     </script>
 
-    <script src="js/script.js"></script>
 </body>
 </html>

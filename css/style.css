@@ -50,6 +50,7 @@ img {
   height: auto;
 }
 
+/* Unified Modal Styles */
 .modal {
   display: none;
   position: fixed;
@@ -71,15 +72,16 @@ img {
 }
 
 .modal-content {
-  background-color: var(--card-bg);
+  background-color: var(--card-bg, #ffffff);
   padding: 2rem;
   border-radius: 8px;
-  box-shadow: 0 4px 20px var(--shadow);
-  max-width: 90%;
+  box-shadow: 0 4px 20px var(--shadow, rgba(0, 0, 0, 0.2));
   max-width: 500px;
+  width: 90%;
   text-align: center;
   transform: scale(0.9);
   transition: transform 0.3s ease;
+  position: relative;
 }
 
 .modal.active .modal-content {
@@ -93,12 +95,12 @@ img {
 .modal-title {
   font-size: 1.5rem;
   margin: 0;
-  color: var(--text);
+  color: var(--text, #333);
 }
 
 .modal-body {
   margin-bottom: 1.5rem;
-  color: var(--text-muted);
+  color: var(--text-muted, #666);
 }
 
 .modal-footer {
@@ -114,15 +116,23 @@ img {
   cursor: pointer;
   font-size: 1rem;
   transition: background-color 0.2s;
+  color: white;
 }
 
 .success-btn {
   background-color: #28a745;
-  color: var(--text);
 }
 
 .success-btn:hover {
   background-color: #218838;
+}
+
+.error-btn {
+  background-color: #dc3545;
+}
+
+.error-btn:hover {
+  background-color: #c82333;
 }
 
 .close-modal {
@@ -133,11 +143,14 @@ img {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted);
+  color: var(--text-muted, #999);
+  padding: 0;
+  width: auto;
+  height: auto;
 }
 
 .close-modal:hover {
-  color: var(--primary);
+  color: var(--primary, #5d4238);
 }
 
 .navbar {
