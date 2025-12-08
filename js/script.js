@@ -1,4 +1,4 @@
-// --- Utilities ---
+// --- Global Utilities ---
 function sanitizeInput(value) {
   return value.trim().replace(/[<>'"&]/g, '');
 }
@@ -13,6 +13,17 @@ function isValidPhoneNumber(phone) {
   return regex.test(phone) && /\d/.test(phone);
 }
 
+function rupiah(number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(number);
+}
+
+window.rupiah = rupiah;
+
 function showModal(title, message, isSuccess = true) {
   const modal = document.getElementById('checkoutModal');
   const modalTitle = document.getElementById('modalTitle');
@@ -26,10 +37,66 @@ function showModal(title, message, isSuccess = true) {
 
   const closeModal = () => modal.classList.remove('active');
   modalOkBtn.onclick = closeModal;
-  const closeBtn = document.querySelector('.close-modal');
-  if (closeBtn) closeBtn.onclick = closeModal;
   modal.onclick = (e) => e.target === modal && closeModal();
 }
+
+// --- Alpine.js ---
+document.addEventListener('alpine:init', () => {
+  Alpine.data('products', () => ({
+    items: [],
+    async init() {
+      try {
+        const res = await fetch('api/products.php');
+        if (res.ok) {
+          this.items = (await res.json()).map(item => ({
+            ...item,
+            price: Number(item.price)
+          }));
+        }
+      } catch (err) {
+        console.error('Failed to load products:', err);
+        this.items = [];
+      }
+    }
+  }));
+
+  // Cart store
+  Alpine.store('cart', {
+    items: JSON.parse(localStorage.getItem('cart_items')) || [],
+    get total() {
+      return this.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    },
+    get quantity() {
+      return this.items.reduce((sum, item) => sum + item.quantity, 0);
+    },
+    save() {
+      localStorage.setItem('cart_items', JSON.stringify(this.items));
+    },
+    add(newItem) {
+      const existing = this.items.find(item => item.id === newItem.id);
+      if (existing) {
+        existing.quantity++;
+      } else {
+        this.items.push({
+          ...newItem,
+          price: Number(newItem.price),
+          quantity: 1
+        });
+      }
+      this.save();
+    },
+    remove(id) {
+      const item = this.items.find(i => i.id === id);
+      if (!item) return;
+      if (item.quantity > 1) {
+        item.quantity--;
+      } else {
+        this.items = this.items.filter(i => i.id !== id);
+      }
+      this.save();
+    }
+  });
+});
 
 // --- Navbar & Smooth Scroll ---
 function initNavbar() {
@@ -43,6 +110,7 @@ function initNavbar() {
   const adminButton = document.querySelector('#admin');
   const adminModal = document.getElementById('adminLoginModal');
 
+  // Hamburger menu
   if (hamburger) {
     hamburger.addEventListener('click', (e) => {
       navbarNav?.classList.toggle('active');
@@ -50,6 +118,7 @@ function initNavbar() {
     });
   }
 
+  // Admin modal
   if (adminButton && adminModal) {
     adminButton.addEventListener('click', (e) => {
       e.preventDefault();
@@ -70,6 +139,7 @@ function initNavbar() {
     });
   }
 
+  // Cart toggle
   if (cartButton) {
     cartButton.addEventListener('click', (e) => {
       shoppingCart?.classList.toggle('active');
@@ -77,14 +147,15 @@ function initNavbar() {
     });
   }
 
+  // Hero fade effect 
   if (heroContent) {
     window.addEventListener('scroll', () => {
       if (window.scrollY > 1) {
         heroContent.classList.add('faded');
-        navbar.classList.add('scrolled');
+        navbar?.classList.add('scrolled');
       } else {
         heroContent.classList.remove('faded');
-        navbar.classList.remove('scrolled');
+        navbar?.classList.remove('scrolled');
       }
     });
   }
@@ -122,6 +193,7 @@ function initNavbar() {
     scrollAnimationId = requestAnimationFrame(animateScroll);
   };
 
+  // Set up all scroll links
   const getAllScrollLinks = () => {
     const navLinks = Array.from(document.querySelectorAll('.navbar-nav a[href^="#"]'));
     const footerLinks = Array.from(document.querySelectorAll('footer a[href^="#"]'));
@@ -155,7 +227,7 @@ function initNavbar() {
   getAllScrollLinks();
 }
 
-// --- Checkout ---
+// --- Checkout Form ---
 function initCheckout() {
   const checkoutButton = document.querySelector(".checkout-button");
   const form = document.querySelector("#checkoutForm");
@@ -241,7 +313,20 @@ function initCheckout() {
 
       if (result === "success") {
         showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
-        cart.items = []; cart.total = 0; cart.quantity = 0;
+        
+        document.querySelector('.shopping-cart')?.classList.remove('active');
+
+        setTimeout(() => {
+          Alpine.store('cart').items = [];
+          Alpine.store('cart').save();
+          
+          if (Alpine.store('cart').items.length === 0) {
+            console.log('Cart should be empty now');
+            
+            window.dispatchEvent(new CustomEvent('cart-cleared'));
+          }
+        }, 100);
+        
         form.reset();
         checkoutButton.disabled = true;
         checkoutButton.classList.add("disabled");
@@ -259,19 +344,25 @@ function initCheckout() {
   checkoutButton.classList.add("disabled");
 }
 
-// --- Admin Panel (optional) ---
+// --- Admin Functions ---
 async function loadProducts() {
-  const res = await fetch('php/getProducts.php');
-  const products = await res.json();
-  const list = document.getElementById('productList');
-  if (!list) return;
-  list.innerHTML = products.map(p =>
-    `<li style="margin:0.5rem 0; padding:0.5rem; background:#eee; border-radius:4px;">
-      ${p.name} – ${rupiah(p.price)}
-      <button onclick="editProduct(${p.id}, '${p.name.replace(/'/g, "\\'")}', '${p.img}', ${p.price})">Edit</button>
-      <button onclick="deleteProduct(${p.id})" style="color:red;">Delete</button>
-    </li>`
-  ).join('');
+  try {
+    const res = await fetch('php/getProducts.php');
+    if (!res.ok) throw new Error('Unauthorized');
+    const products = await res.json();
+    const list = document.getElementById('productList');
+    if (!list) return;
+    
+    list.innerHTML = products.map(p =>
+      `<li style="margin:0.5rem 0; padding:0.5rem; background:#eee; border-radius:4px;">
+        ${p.name} – ${rupiah(p.price)}
+        <button onclick="editProduct(${p.id}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.img)}, ${p.price})">Edit</button>
+        <button onclick="deleteProduct(${p.id})" style="color:red;">Delete</button>
+      </li>`
+    ).join('');
+  } catch (err) {
+    console.error('Failed to load admin products:', err);
+  }
 }
 
 function editProduct(id, name, img, price) {
@@ -293,12 +384,16 @@ function resetForm() {
 
 async function deleteProduct(id) {
   if (!confirm('Delete this product?')) return;
-  await fetch('php/deleteProduct.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id })
-  });
-  loadProducts();
+  try {
+    const res = await fetch('php/deleteProduct.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    if (res.ok) loadProducts();
+  } catch (err) {
+    alert('Delete failed');
+  }
 }
 
 function initAdmin() {
@@ -306,14 +401,15 @@ function initAdmin() {
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const formData = new FormData(e.target);
+      const formData = new FormData(loginForm);
       const msg = document.getElementById('adminLoginMessage');
       try {
         const res = await fetch('php/admin-login.php', { method: 'POST', body: formData });
         const text = await res.text();
         if (text === 'success') {
-          alert('Login successful!');
-          location.reload();
+          document.getElementById('adminPanel').style.display = 'block';
+          loadProducts();
+          document.getElementById('adminLoginModal').classList.remove('active');
         } else {
           msg.textContent = 'Login failed';
         }
@@ -323,6 +419,7 @@ function initAdmin() {
     });
   }
 
+  // Admin product CRUD form
   const productForm = document.getElementById('productForm');
   if (productForm) {
     productForm.addEventListener('submit', async (e) => {
@@ -331,9 +428,9 @@ function initAdmin() {
       const data = {
         name: document.getElementById('productName').value,
         img: document.getElementById('productImg').value,
-        price: document.getElementById('productPrice').value
+        price: parseFloat(document.getElementById('productPrice').value)
       };
-      if (id) data.id = id;
+      if (id) data.id = parseInt(id);
 
       const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
       const res = await fetch(url, {
@@ -346,28 +443,27 @@ function initAdmin() {
         resetForm();
         loadProducts();
       } else {
-        alert('Operation failed');
+        alert('Operation failed: ' + (await res.text()));
       }
     });
   }
 }
+
+window.loadProducts = loadProducts;
+window.editProduct = editProduct;
+window.resetForm = resetForm;
+window.deleteProduct = deleteProduct;
+
+window.logoutAdmin = () => {
+  if (confirm('Are you sure you want to log out?')) {
+    window.location.href = 'php/admin-logout.php';
+  }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavbar();
   initCheckout();
   initAdmin();
 
-  // Optional: show admin panel if authed
-  fetch('php/getProducts.php')
-    .then(res => {
-      if (res.ok) {
-        const panel = document.getElementById('adminPanel');
-        if (panel) panel.style.display = 'block';
-        loadProducts();
-      }
-    })
-    .catch(() => {});
-
-  // Feather icons
   if (typeof feather !== 'undefined') feather.replace();
 });

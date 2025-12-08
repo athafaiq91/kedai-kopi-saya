@@ -50,6 +50,44 @@ img {
   height: auto;
 }
 
+/* Admin Panel */
+.admin-panel {
+  display: none;
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-buttons {
+  margin-top: 0.5rem;
+}
+.form-buttons button {
+  margin-right: 0.5rem;
+}
+
+.btn-danger {
+  background: #d9534f;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.product-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 1rem;
+}
+
 /* Unified Modal Styles */
 .modal {
   display: none;
@@ -103,6 +141,17 @@ img {
   color: var(--text-muted, #666);
 }
 
+.modal-input {
+  margin-bottom: 1rem;
+}
+.modal-input input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
 .modal-footer {
   display: flex;
   justify-content: center;
@@ -119,8 +168,15 @@ img {
   color: white;
 }
 
+.modal-message {
+  color: #dc3545;
+  margin-top: 0.75rem;
+  min-height: 1.2rem;
+}
+
 .success-btn {
   background-color: #28a745;
+  color: var(--text)
 }
 
 .success-btn:hover {
@@ -151,6 +207,20 @@ img {
 
 .close-modal:hover {
   color: var(--primary, #5d4238);
+}
+
+/* Icons */
+.icon-minus,
+.icon-plus,
+.icon-cart,
+.icon-star {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
 
 .navbar {

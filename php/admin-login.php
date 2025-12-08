@@ -5,9 +5,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    // 🔒 NEVER hardcode in real apps! Use a user table + password_hash()
+    // NEVER hardcode in real apps! Use a user table + password_hash()
     $validUser = 'admin';
-    $validPass = 'securepassword123'; // CHANGE THIS
+    $validPass = 'password123';
 
     if ($username === $validUser && $password === $validPass) {
         $_SESSION['is_admin'] = true;
