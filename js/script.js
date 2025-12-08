@@ -40,31 +40,98 @@ function showModal(title, message, isSuccess = true) {
   modal.onclick = (e) => e.target === modal && closeModal();
 }
 
-// --- Alpine.js ---
-document.addEventListener('alpine:init', () => {
-// Public products loader
-Alpine.data('products', () => ({
-  items: [],
-  async init() {
-    await this.loadPublicProducts();
-  },
-  async loadPublicProducts() { // <-- ADD THIS METHOD
-    try {
-      const res = await fetch('api/products.php');
-      if (res.ok) {
-        const data = await res.json();
-        this.items = Array.isArray(data) ? data.map(item => ({
-          ...item,
-          price: Number(item.price)
-        })) : [];
-      }
-    } catch (err) {
-      console.error('Failed to load products:', err);
-      this.items = [];
+function showToast(message, isError = false) {
+  const existingToast = document.querySelector('.admin-toast');
+  if (existingToast) existingToast.remove();
+
+  const toast = document.createElement('div');
+  toast.className = `admin-toast ${isError ? 'error' : ''}`;
+  toast.innerHTML = `<span>${message}</span>`;
+  document.body.appendChild(toast);
+
+  setTimeout(() => toast.classList.add('show'), 10);
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// --- Admin State Management ---
+let isAdminLoggedIn = false;
+
+function updateAdminButtonState(loggedIn) {
+  isAdminLoggedIn = loggedIn;
+  const adminBtn = document.getElementById('admin');
+  
+  if (adminBtn) {
+    if (loggedIn) {
+      adminBtn.innerHTML = '<i data-feather="settings"></i>';
+      feather.replace();
+      adminBtn.title = 'Manage Products';
+      adminBtn.onclick = openAdminCrudModal;
+    } else {
+      adminBtn.innerHTML = '<i data-feather="user-check"></i>';
+      feather.replace();
+      adminBtn.title = 'Admin Login';
+      adminBtn.onclick = openAdminLoginModal;
     }
   }
-}));
-  // Cart store
+}
+
+// --- Admin Modal Functions ---
+function openAdminLoginModal() {
+  const modal = document.getElementById('adminLoginModal');
+  if (modal) {
+    modal.classList.add('active');
+  }
+}
+
+function openAdminCrudModal() {
+  const modal = document.getElementById('adminCrudModal');
+  if (modal) {
+    modal.classList.add('active');
+    loadProducts();
+  }
+}
+
+function closeAdminCrudModal() {
+  const modal = document.getElementById('adminCrudModal');
+  if (modal) {
+    modal.classList.remove('active');
+    resetProductForm();
+  }
+}
+
+function resetProductForm() {
+  const form = document.getElementById('adminProductForm');
+  if (form) form.reset();
+  document.getElementById('productId').value = '';
+  document.getElementById('saveProductBtn').textContent = 'Save Product';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('adminCrudMessage').textContent = '';
+}
+
+// --- Alpine.js ---
+document.addEventListener('alpine:init', () => {
+  Alpine.data('products', () => ({
+    items: [],
+    async init() {
+      try {
+        const res = await fetch('api/products.php');
+        if (res.ok) {
+          this.items = (await res.json()).map(item => ({
+            ...item,
+            price: Number(item.price)
+          }));
+        }
+      } catch (err) {
+        console.error('Failed to load products:', err);
+        this.items = [];
+      }
+    }
+  }));
+
   Alpine.store('cart', {
     items: JSON.parse(localStorage.getItem('cart_items')) || [],
     get total() {
@@ -102,7 +169,6 @@ Alpine.data('products', () => ({
   });
 });
 
-// --- Navbar & Smooth Scroll ---
 function initNavbar() {
   const navbar = document.querySelector('.navbar');
   const navbarNav = document.querySelector('.navbar-nav');
@@ -111,56 +177,11 @@ function initNavbar() {
   const hamburger = document.querySelector('#hamburger-menu');
   const cartButton = document.querySelector('#shopping-cart-button');
   const shoppingCart = document.querySelector('.shopping-cart');
-  const adminButton = document.querySelector('#admin');
-  const adminModal = document.getElementById('adminLoginModal');
 
-  // Hamburger menu
   if (hamburger) {
     hamburger.addEventListener('click', (e) => {
       navbarNav?.classList.toggle('active');
       e.preventDefault();
-    });
-  }
-
-  // Admin modal
-  if (adminButton && adminModal) {
-    adminButton.addEventListener('click', (e) => {
-      e.preventDefault();
-      adminModal.classList.add('active');
-    });
-
-    const closeModalBtn = adminModal.querySelector('.close-modal');
-    if (closeModalBtn) {
-      closeModalBtn.addEventListener('click', () => {
-        adminModal.classList.remove('active');
-      });
-    }
-
-    adminModal.addEventListener('click', (e) => {
-      if (e.target === adminModal) {
-        adminModal.classList.remove('active');
-      }
-    });
-  }
-
-  // Cart toggle
-  if (cartButton) {
-    cartButton.addEventListener('click', (e) => {
-      shoppingCart?.classList.toggle('active');
-      e.preventDefault();
-    });
-  }
-
-  // Hero fade effect 
-  if (heroContent) {
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 1) {
-        heroContent.classList.add('faded');
-        navbar?.classList.add('scrolled');
-      } else {
-        heroContent.classList.remove('faded');
-        navbar?.classList.remove('scrolled');
-      }
     });
   }
 
@@ -172,6 +193,18 @@ function initNavbar() {
       shoppingCart?.classList.remove('active');
     }
   });
+
+  if (heroContent) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 1) {
+        heroContent.classList.add('faded');
+        navbar?.classList.add('scrolled');
+      } else {
+        heroContent.classList.remove('faded');
+        navbar?.classList.remove('scrolled');
+      }
+    });
+  }
 
   const smoothScrollTo = (targetY) => {
     let scrollAnimationId = null;
@@ -197,7 +230,6 @@ function initNavbar() {
     scrollAnimationId = requestAnimationFrame(animateScroll);
   };
 
-  // Set up all scroll links
   const getAllScrollLinks = () => {
     const navLinks = Array.from(document.querySelectorAll('.navbar-nav a[href^="#"]'));
     const footerLinks = Array.from(document.querySelectorAll('footer a[href^="#"]'));
@@ -312,30 +344,22 @@ function initCheckout() {
       formData.append('items', itemsInput.value);
       formData.append('total', totalInput.value);
 
-    const response = await fetch("php/placeOrder.php", { method: "POST", body: formData });
-const result = await response.json(); // <-- NEW: JSON response
+      const response = await fetch("php/placeOrder.php", { method: "POST", body: formData });
+      const result = await response.json();
 
-if (result.success) { // <-- NEW: checking result.success
-  showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
-  
-  // Clear cart - use Alpine's $store reactivity properly
-  setTimeout(() => {
-    Alpine.store('cart').items = [];
-    Alpine.store('cart').save();
-    
-    // Force a page refresh on the cart elements
-    if (Alpine.store('cart').items.length === 0) {
-      console.log('Cart cleared successfully');
-    }
-  }, 100);
-  
-  form.reset();
-  checkoutButton.disabled = true;
-  checkoutButton.classList.add("disabled");
-} else {
-  showModal("Error", "Gagal: " + (result.error || "Unknown error"), false); // <-- NEW: use result.error
-  console.error("PHP Error:", result.error);
-}
+      if (result.success) {
+        showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
+
+        Alpine.store('cart').items = [];
+        Alpine.store('cart').save();
+        
+        form.reset();
+        checkoutButton.disabled = true;
+        checkoutButton.classList.add("disabled");
+      } else {
+        showModal("Error", "Gagal: " + (result.error || "Unknown error"), false);
+        console.error("PHP Error:", result.error);
+      }
     } catch (err) {
       console.error("Network Error:", err);
       showModal("Error", "Kesalahan jaringan.", false);
@@ -346,51 +370,117 @@ if (result.success) { // <-- NEW: checking result.success
   checkoutButton.classList.add("disabled");
 }
 
-// --- Admin Functions ---
+// --- Admin CRUD Functions ---
 async function loadProducts() {
+  console.log('Loading products for admin...');
+  
+  const list = document.getElementById('adminProductList');
+  if (!list) {
+    console.error('adminProductList element not found in DOM');
+    return;
+  }
+
+  list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #666;">Loading products...</li>';
+  
   try {
-    const res = await fetch('php/getProducts.php');
-    const result = await res.json(); // <-- NEW: always parse as JSON
+    const response = await fetch('php/getProducts.php');
+    console.log('📡 Response status:', response.status, response.statusText);
     
-    if (res.ok) {
-      // Assuming getProducts.php returns array directly, not {success: true, data: [...]}
-      const list = document.getElementById('productList');
-      if (!list) return;
-      
-      list.innerHTML = result.map(p => // <-- Use result directly
-        `<li style="margin:0.5rem 0; padding:0.5rem; background:#eee; border-radius:4px;">
-          ${p.name} – ${rupiah(p.price)}
-          <button onclick="editProduct(${p.id}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.img)}, ${p.price})">Edit</button>
-          <button onclick="deleteProduct(${p.id})" style="color:red;">Delete</button>
-        </li>`
-      ).join('');
-    } else {
-      console.error('Failed to load products:', result.error || 'Unknown error');
+    if (response.status === 403) {
+      // Not authenticated
+      list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #dc3545;">Access denied. Please login as admin.</li>';
+      showToast('Please login as admin first', true);
+      return;
     }
+    
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status} ${response.statusText}`);
+    }
+    
+    const text = await response.text();
+    console.log('Raw response (first 500 chars):', text.substring(0, 500));
+    
+    let products;
+    try {
+      products = JSON.parse(text);
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError.message);
+      console.error('Response that failed to parse:', text);
+      throw new Error('Invalid JSON from server');
+    }
+
+    if (products && products.error) {
+      console.error('Server returned error:', products);
+      list.innerHTML = `<li style="text-align: center; padding: 2rem; color: #dc3545;">Server Error: ${products.error}</li>`;
+      return;
+    }
+    
+    if (!Array.isArray(products)) {
+      console.error('Products is not an array:', typeof products, products);
+      list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #dc3545;">Invalid data format from server</li>';
+      return;
+    }
+    
+    console.log(`Loaded ${products.length} products`);
+    
+    if (products.length === 0) {
+      list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #666;">📭 No products found. Add your first product!</li>';
+      return;
+    }
+
+    list.innerHTML = products.map(p => {
+      const id = p.id || '?';
+      const name = p.name || 'Unnamed Product';
+      const img = p.img || 'default.jpg';
+      const price = p.price || 0;
+
+      const safeName = name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      const safeImg = img.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      
+      return `
+        <li>
+          <div class="product-info">
+            <div class="product-name">${name}</div>
+            <div class="product-details">
+              Image: <code>${img}</code> • 
+              Price: <span class="product-price">${rupiah(price)}</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <button class="edit-btn" onclick="editProduct(${id}, '${safeName}', '${safeImg}', ${price})">
+              Edit
+            </button>
+            <button class="delete-btn" onclick="deleteProduct(${id})">
+              Delete
+            </button>
+          </div>
+        </li>
+      `;
+    }).join('');
+    
   } catch (err) {
     console.error('Failed to load admin products:', err);
+    list.innerHTML = `<li style="text-align: center; padding: 2rem; color: #dc3545;">Error: ${err.message}</li>`;
   }
 }
 
-function editProduct(id, name, img, price) {
+window.editProduct = (id, name, img, price) => {
   document.getElementById('productId').value = id;
   document.getElementById('productName').value = name;
   document.getElementById('productImg').value = img;
   document.getElementById('productPrice').value = price;
-  document.getElementById('saveProductBtn').textContent = 'Update';
+  document.getElementById('saveProductBtn').textContent = 'Update Product';
   document.getElementById('cancelEditBtn').style.display = 'inline';
-}
-
-function resetForm() {
-  const form = document.getElementById('productForm');
-  if (form) form.reset();
-  document.getElementById('productId').value = '';
-  document.getElementById('saveProductBtn').textContent = 'Save Product';
-  document.getElementById('cancelEditBtn').style.display = 'none';
-}
+  
+  document.querySelector('.admin-form').scrollIntoView({ behavior: 'smooth' });
+  showToast('Editing product...');
+};
 
 window.deleteProduct = async (id) => {
-  if (!confirm('Delete this product?')) return;
+  if (!confirm('Are you sure you want to delete this product?\nThis action cannot be undone.')) return;
+  
+  console.log('Deleting product ID:', id);
+  
   try {
     const res = await fetch('php/deleteProduct.php', {
       method: 'POST',
@@ -398,92 +488,148 @@ window.deleteProduct = async (id) => {
       body: JSON.stringify({ id })
     });
     
-    const result = await res.json(); // <-- NEW: parse JSON
+    console.log('Delete response status:', res.status);
+    const responseText = await res.text();
+    console.log('Delete raw response:', responseText);
     
-    if (result.success) { // <-- NEW: check result.success
+    let result;
+    try {
+      result = JSON.parse(responseText);
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError);
+      showToast('Server returned invalid response', true);
+      return;
+    }
+    
+    console.log('Delete parsed result:', result);
+    
+    if (result.success) {
+      showToast('Product deleted successfully!');
       loadProducts();
     } else {
-      alert('Delete failed: ' + (result.error || 'Unknown error'));
+      const errorMsg = result.error || 'Delete failed';
+      showToast(`${errorMsg}`, true);
     }
   } catch (err) {
-    console.error('Delete error:', err);
-    alert('Network error occurred');
+    console.error('Delete network error:', err);
+    showToast('Network error occurred', true);
   }
 };
 
 function initAdmin() {
   const loginForm = document.getElementById('adminLoginForm');
   if (loginForm) {
-loginForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const formData = new FormData(loginForm);
-  const msg = document.getElementById('adminLoginMessage');
-  msg.textContent = ''; // Clear previous messages
-  
-  try {
-    const res = await fetch('php/admin-login.php', { method: 'POST', body: formData });
-    const data = await res.json(); // <-- NEW: JSON response
-    
-    if (data.success) { // <-- NEW: checking data.success
-      document.getElementById('adminPanel').style.display = 'block';
-      loadProducts();
-      document.getElementById('adminLoginModal').classList.remove('active');
-    } else {
-      msg.textContent = data.error || 'Login failed'; // <-- NEW: use data.error
-    }
-  } catch (err) {
-    console.error('Login error:', err);
-    msg.textContent = 'Network error';
-  }
-});
-  }
-
-  // Admin product CRUD form
-  const productForm = document.getElementById('productForm');
-  if (productForm) {
-productForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('productId')?.value;
-  const data = {
-    name: document.getElementById('productName').value,
-    img: document.getElementById('productImg').value,
-    price: parseFloat(document.getElementById('productPrice').value)
-  };
-  if (id) data.id = parseInt(id);
-
-  const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
-  
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(loginForm);
+      const msg = document.getElementById('adminLoginMessage');
+      msg.textContent = '';
+      
+      try {
+        const res = await fetch('php/admin-login.php', { method: 'POST', body: formData });
+        const data = await res.json();
+        
+        if (data.success) {
+          showToast('Login successful!');
+          
+          updateAdminButtonState(true);
+          
+          document.getElementById('adminLoginModal').classList.remove('active');
+          setTimeout(() => openAdminCrudModal(), 300);
+          
+        } else {
+          msg.textContent = data.error || 'Login failed';
+          showToast((data.error || 'Login failed'), true);
+        }
+      } catch (err) {
+        console.error('Login error:', err);
+        msg.textContent = 'Network error';
+        showToast('Network error', true);
+      }
     });
-    
-    const result = await res.json(); // <-- NEW: parse JSON
-    
-    if (result.success) { // <-- NEW: check result.success
-      resetForm();
-      loadProducts();
-    } else {
-      alert('Operation failed: ' + (result.error || 'Unknown error'));
-    }
-  } catch (err) {
-    console.error('Product operation error:', err);
-    alert('Network error occurred');
   }
-});
+
+  const productForm = document.getElementById('adminProductForm');
+  if (productForm) {
+    productForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      console.log('Product form submitted');
+      
+      const id = document.getElementById('productId')?.value;
+      const name = document.getElementById('productName').value;
+      const img = document.getElementById('productImg').value;
+      const price = parseFloat(document.getElementById('productPrice').value);
+      
+      console.log('Form data:', { id, name, img, price });
+
+      if (!name || !img || !price || price <= 0) {
+        showToast('Please fill all fields correctly', true);
+        return;
+      }
+      
+      const data = { name, img, price };
+      if (id) data.id = parseInt(id);
+      
+      const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
+      const messageEl = document.getElementById('adminCrudMessage');
+      messageEl.textContent = '';
+      
+      try {
+        console.log('Sending to', url, ':', data);
+        
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        
+        console.log('Response status:', res.status);
+        const responseText = await res.text();
+        console.log('Raw response:', responseText);
+        
+        let result;
+        try {
+          result = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error('JSON parse error:', parseError);
+          showToast('Server returned invalid response', true);
+          return;
+        }
+        
+        console.log('Parsed result:', result);
+        
+        if (result.success) {
+          const action = id ? 'updated' : 'added';
+          showToast(`Product ${action} successfully!`);
+          resetProductForm();
+          loadProducts();
+        } else {
+          const errorMsg = result.error || 'Operation failed';
+          messageEl.textContent = errorMsg;
+          showToast(`${errorMsg}`, true);
+        }
+        
+      } catch (err) {
+        console.error('Network error:', err);
+        messageEl.textContent = 'Network error occurred';
+        showToast('Network error occurred', true);
+      }
+    });
   }
 }
 
-window.loadProducts = loadProducts;
-window.editProduct = editProduct;
-window.resetForm = resetForm;
-window.deleteProduct = deleteProduct;
-
 window.logoutAdmin = () => {
-  if (confirm('Are you sure you want to log out?')) {
-    window.location.href = 'php/admin-logout.php';
+  if (confirm('Are you sure you want to log out?\nYou will need to login again to manage products.')) {
+    fetch('php/admin-logout.php')
+      .then(() => {
+        showToast('Logged out successfully');
+        updateAdminButtonState(false);
+        closeAdminCrudModal();
+      })
+      .catch(err => {
+        console.error('Logout error:', err);
+        showToast('Logout failed', true);
+      });
   }
 };
 
@@ -491,6 +637,20 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavbar();
   initCheckout();
   initAdmin();
+
+  fetch('php/check-admin.php')
+    .then(res => res.json())
+    .then(data => {
+      if (data.isAdmin) {
+        updateAdminButtonState(true);
+      } else {
+        updateAdminButtonState(false);
+      }
+    })
+    .catch(err => {
+      console.log('Admin check failed (normal if not logged in)');
+      updateAdminButtonState(false);
+    });
 
   if (typeof feather !== 'undefined') feather.replace();
 });

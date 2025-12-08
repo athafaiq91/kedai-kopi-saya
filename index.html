@@ -36,7 +36,7 @@
         </div>
 
         <div class="navbar-extra">
-            <a href="#" id="admin" onclick="openAdminModal()">
+            <a href="#" id="admin" onclick="openAdminLoginModal()" title="Admin Panel">
               <i data-feather="user-check"></i>
             </a>
             <a href="#" id="shopping-cart-button" @click.prevent="cartOpen = true">
@@ -237,28 +237,6 @@
       </div>
     </template>
   </div>
-
-  <!-- Admin CRUD Panel (hidden by default) -->
-  <div id="adminPanel" class="admin-panel" style="display:none; margin-top: 2rem; padding: 1.5rem; background:#f9f9f9; border-radius:8px;">
-    <h3>Manage Products</h3>
-    <form id="productForm">
-      <input type="hidden" id="productId" />
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
-        <input type="text" id="productName" placeholder="Product Name" required />
-        <input type="number" id="productPrice" placeholder="Price (IDR)" min="1000" required />
-      </div>
-      <input type="text" id="productImg" placeholder="Image filename (e.g. 7.jpg)" required />
-      <button type="submit" id="saveProductBtn" style="margin-right:0.5rem;">Save Product</button>
-      <button type="button" id="cancelEditBtn" style="display:none;" onclick="resetForm()">Cancel</button>
-    </form>
-
-    <button type="button" onclick="logoutAdmin()" style="margin-top: 1rem; background: #d9534f; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px;">
-      Logout Admin
-    </button>
-
-    <h4 style="margin-top: 1.5rem;">Current Products</h4>
-    <ul id="productList" style="list-style:none; padding:0;"></ul>
-  </div>
 </section>
 
     <section id="contact" class="contact">
@@ -318,36 +296,36 @@
         </div>
     </footer>
     
-<div id="adminLoginModal" class="modal">
-  <div class="modal-content">
-    <button class="close-modal" aria-label="Close login modal">&times;</button>
-    <div class="modal-header">
-      <h3 class="modal-title">Admin Login</h3>
+    <div id="adminLoginModal" class="modal">
+      <div class="modal-content">
+        <button class="close-modal" aria-label="Close login modal">&times;</button>
+        <div class="modal-header">
+          <h3 class="modal-title">Admin Login</h3>
+        </div>
+        <form id="adminLoginForm">
+          <div style="margin-bottom: 1rem;">
+            <input
+              type="text"
+              name="username"
+              placeholder="Username"
+              required
+              style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
+            />
+          </div>
+          <div style="margin-bottom: 1.5rem;">
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              required
+              style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
+            />
+          </div>
+          <button type="submit" class="modal-btn success-btn" style="width: 100%;">Login</button>
+        </form>
+        <p id="adminLoginMessage" style="color: #dc3545; margin-top: 0.75rem; min-height: 1.2rem;"></p>
+      </div>
     </div>
-    <form id="adminLoginForm">
-      <div style="margin-bottom: 1rem;">
-        <input
-          type="text"
-          name="username"
-          placeholder="Username"
-          required
-          style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
-        />
-      </div>
-      <div style="margin-bottom: 1.5rem;">
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          required
-          style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
-        />
-      </div>
-      <button type="submit" class="modal-btn success-btn" style="width: 100%;">Login</button>
-    </form>
-    <p id="adminLoginMessage" style="color: #dc3545; margin-top: 0.75rem; min-height: 1.2rem;"></p>
-  </div>
-</div>
 
     <div id="checkoutModal" class="modal">
         <div class="modal-content">
@@ -361,6 +339,61 @@
                 <button id="modalOkBtn" class="modal-btn success-btn">OK</button>
             </div>
         </div>
+    </div>
+
+    <!-- Admin CRUD Modal -->
+    <div id="adminCrudModal" class="modal">
+      <div class="modal-content">
+        <button class="close-modal" onclick="closeAdminCrudModal()" aria-label="Close admin panel">&times;</button>
+        
+        <div class="modal-header">
+          <h3 class="modal-title">Manage Products</h3>
+        </div>
+        
+        <div class="modal-body">
+          <!-- Product Form -->
+          <form id="adminProductForm" class="admin-form">
+            <input type="hidden" id="productId" />
+            
+            <div class="modal-input">
+              <input type="text" id="productName" placeholder="Product Name" required />
+            </div>
+            
+            <div class="modal-input">
+              <input type="text" id="productImg" placeholder="Image filename (e.g., 1.jpg)" required />
+            </div>
+            
+            <div class="modal-input">
+              <input type="number" id="productPrice" placeholder="Price (IDR)" min="1000" step="1000" required />
+            </div>
+            
+            <div class="modal-footer">
+              <button type="submit" id="saveProductBtn" class="modal-btn success-btn">
+                Save Product
+              </button>
+              <button type="button" id="cancelEditBtn" class="modal-btn" style="background: #6c757d; display: none;" onclick="resetProductForm()">
+                Cancel
+              </button>
+            </div>
+          </form>
+          
+          <!-- Products List -->
+          <div class="products-list">
+            <h4 style="margin-top: 1.5rem; text-align: left; border-bottom: 2px solid var(--primary, #5d4238); padding-bottom: 0.5rem;">
+              Current Products
+            </h4>
+            <ul id="adminProductList" style="list-style: none; padding: 0; max-height: 300px; overflow-y: auto;"></ul>
+          </div>
+        </div>
+        
+        <div class="modal-footer" style="margin-top: 1rem; border-top: 1px solid #eee; padding-top: 1rem;">
+          <button onclick="logoutAdmin()" class="modal-btn" style="background: #dc3545; color: white;">
+            Logout Admin
+          </button>
+        </div>
+        
+        <p id="adminCrudMessage" class="modal-message"></p>
+      </div>
     </div>
 
     <script>
