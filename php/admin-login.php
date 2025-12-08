@@ -5,16 +5,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    // NEVER hardcode in real apps! Use a user table + password_hash()
     $validUser = 'admin';
-    $validPass = 'password123';
+    $validPass = 'password123'; // In production, use password_hash() and database!
 
     if ($username === $validUser && $password === $validPass) {
         $_SESSION['is_admin'] = true;
-        echo 'success';
+        $_SESSION['admin_name'] = $username;
+        session_regenerate_id(true);
+        echo json_encode(['success' => true]);
     } else {
         http_response_code(401);
-        echo 'Invalid credentials';
+        echo json_encode(['error' => 'Invalid credentials']);
     }
     exit;
 }

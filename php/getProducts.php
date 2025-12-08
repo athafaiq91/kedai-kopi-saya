@@ -4,12 +4,12 @@ require_once 'connection.php';
 
 header('Content-Type: application/json');
 
-$result = mysqli_query($conn, "SELECT id, name, img, price FROM products ORDER BY id");
-$products = [];
-if ($result) {
-    while ($row = mysqli_fetch_assoc($result)) {
-        $products[] = $row;
-    }
+try {
+    $stmt = $conn->query("SELECT id, name, img, price FROM products ORDER BY id");
+    $products = $stmt->fetchAll();
+    echo json_encode($products);
+} catch(PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
 }
-echo json_encode($products);
 ?>

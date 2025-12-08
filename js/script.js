@@ -42,24 +42,28 @@ function showModal(title, message, isSuccess = true) {
 
 // --- Alpine.js ---
 document.addEventListener('alpine:init', () => {
-  Alpine.data('products', () => ({
-    items: [],
-    async init() {
-      try {
-        const res = await fetch('api/products.php');
-        if (res.ok) {
-          this.items = (await res.json()).map(item => ({
-            ...item,
-            price: Number(item.price)
-          }));
-        }
-      } catch (err) {
-        console.error('Failed to load products:', err);
-        this.items = [];
+// Public products loader
+Alpine.data('products', () => ({
+  items: [],
+  async init() {
+    await this.loadPublicProducts();
+  },
+  async loadPublicProducts() { // <-- ADD THIS METHOD
+    try {
+      const res = await fetch('api/products.php');
+      if (res.ok) {
+        const data = await res.json();
+        this.items = Array.isArray(data) ? data.map(item => ({
+          ...item,
+          price: Number(item.price)
+        })) : [];
       }
+    } catch (err) {
+      console.error('Failed to load products:', err);
+      this.items = [];
     }
-  }));
-
+  }
+}));
   // Cart store
   Alpine.store('cart', {
     items: JSON.parse(localStorage.getItem('cart_items')) || [],
@@ -308,32 +312,30 @@ function initCheckout() {
       formData.append('items', itemsInput.value);
       formData.append('total', totalInput.value);
 
-      const response = await fetch("php/placeOrder.php", { method: "POST", body: formData });
-      const result = (await response.text()).trim();
+    const response = await fetch("php/placeOrder.php", { method: "POST", body: formData });
+const result = await response.json(); // <-- NEW: JSON response
 
-      if (result === "success") {
-        showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
-        
-        document.querySelector('.shopping-cart')?.classList.remove('active');
-
-        setTimeout(() => {
-          Alpine.store('cart').items = [];
-          Alpine.store('cart').save();
-          
-          if (Alpine.store('cart').items.length === 0) {
-            console.log('Cart should be empty now');
-            
-            window.dispatchEvent(new CustomEvent('cart-cleared'));
-          }
-        }, 100);
-        
-        form.reset();
-        checkoutButton.disabled = true;
-        checkoutButton.classList.add("disabled");
-      } else {
-        showModal("Error", "Gagal: " + result, false);
-        console.error("PHP Error:", result);
-      }
+if (result.success) { // <-- NEW: checking result.success
+  showModal("Success!", "Terima kasih! Pesanan Anda telah kami terima.", true);
+  
+  // Clear cart - use Alpine's $store reactivity properly
+  setTimeout(() => {
+    Alpine.store('cart').items = [];
+    Alpine.store('cart').save();
+    
+    // Force a page refresh on the cart elements
+    if (Alpine.store('cart').items.length === 0) {
+      console.log('Cart cleared successfully');
+    }
+  }, 100);
+  
+  form.reset();
+  checkoutButton.disabled = true;
+  checkoutButton.classList.add("disabled");
+} else {
+  showModal("Error", "Gagal: " + (result.error || "Unknown error"), false); // <-- NEW: use result.error
+  console.error("PHP Error:", result.error);
+}
     } catch (err) {
       console.error("Network Error:", err);
       showModal("Error", "Kesalahan jaringan.", false);
@@ -348,18 +350,23 @@ function initCheckout() {
 async function loadProducts() {
   try {
     const res = await fetch('php/getProducts.php');
-    if (!res.ok) throw new Error('Unauthorized');
-    const products = await res.json();
-    const list = document.getElementById('productList');
-    if (!list) return;
+    const result = await res.json(); // <-- NEW: always parse as JSON
     
-    list.innerHTML = products.map(p =>
-      `<li style="margin:0.5rem 0; padding:0.5rem; background:#eee; border-radius:4px;">
-        ${p.name} – ${rupiah(p.price)}
-        <button onclick="editProduct(${p.id}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.img)}, ${p.price})">Edit</button>
-        <button onclick="deleteProduct(${p.id})" style="color:red;">Delete</button>
-      </li>`
-    ).join('');
+    if (res.ok) {
+      // Assuming getProducts.php returns array directly, not {success: true, data: [...]}
+      const list = document.getElementById('productList');
+      if (!list) return;
+      
+      list.innerHTML = result.map(p => // <-- Use result directly
+        `<li style="margin:0.5rem 0; padding:0.5rem; background:#eee; border-radius:4px;">
+          ${p.name} – ${rupiah(p.price)}
+          <button onclick="editProduct(${p.id}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.img)}, ${p.price})">Edit</button>
+          <button onclick="deleteProduct(${p.id})" style="color:red;">Delete</button>
+        </li>`
+      ).join('');
+    } else {
+      console.error('Failed to load products:', result.error || 'Unknown error');
+    }
   } catch (err) {
     console.error('Failed to load admin products:', err);
   }
@@ -382,7 +389,7 @@ function resetForm() {
   document.getElementById('cancelEditBtn').style.display = 'none';
 }
 
-async function deleteProduct(id) {
+window.deleteProduct = async (id) => {
   if (!confirm('Delete this product?')) return;
   try {
     const res = await fetch('php/deleteProduct.php', {
@@ -390,62 +397,82 @@ async function deleteProduct(id) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id })
     });
-    if (res.ok) loadProducts();
+    
+    const result = await res.json(); // <-- NEW: parse JSON
+    
+    if (result.success) { // <-- NEW: check result.success
+      loadProducts();
+    } else {
+      alert('Delete failed: ' + (result.error || 'Unknown error'));
+    }
   } catch (err) {
-    alert('Delete failed');
+    console.error('Delete error:', err);
+    alert('Network error occurred');
   }
-}
+};
 
 function initAdmin() {
   const loginForm = document.getElementById('adminLoginForm');
   if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const formData = new FormData(loginForm);
-      const msg = document.getElementById('adminLoginMessage');
-      try {
-        const res = await fetch('php/admin-login.php', { method: 'POST', body: formData });
-        const text = await res.text();
-        if (text === 'success') {
-          document.getElementById('adminPanel').style.display = 'block';
-          loadProducts();
-          document.getElementById('adminLoginModal').classList.remove('active');
-        } else {
-          msg.textContent = 'Login failed';
-        }
-      } catch (err) {
-        msg.textContent = 'Network error';
-      }
-    });
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formData = new FormData(loginForm);
+  const msg = document.getElementById('adminLoginMessage');
+  msg.textContent = ''; // Clear previous messages
+  
+  try {
+    const res = await fetch('php/admin-login.php', { method: 'POST', body: formData });
+    const data = await res.json(); // <-- NEW: JSON response
+    
+    if (data.success) { // <-- NEW: checking data.success
+      document.getElementById('adminPanel').style.display = 'block';
+      loadProducts();
+      document.getElementById('adminLoginModal').classList.remove('active');
+    } else {
+      msg.textContent = data.error || 'Login failed'; // <-- NEW: use data.error
+    }
+  } catch (err) {
+    console.error('Login error:', err);
+    msg.textContent = 'Network error';
+  }
+});
   }
 
   // Admin product CRUD form
   const productForm = document.getElementById('productForm');
   if (productForm) {
-    productForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('productId')?.value;
-      const data = {
-        name: document.getElementById('productName').value,
-        img: document.getElementById('productImg').value,
-        price: parseFloat(document.getElementById('productPrice').value)
-      };
-      if (id) data.id = parseInt(id);
+productForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('productId')?.value;
+  const data = {
+    name: document.getElementById('productName').value,
+    img: document.getElementById('productImg').value,
+    price: parseFloat(document.getElementById('productPrice').value)
+  };
+  if (id) data.id = parseInt(id);
 
-      const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-
-      if (res.ok) {
-        resetForm();
-        loadProducts();
-      } else {
-        alert('Operation failed: ' + (await res.text()));
-      }
+  const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
+  
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
     });
+    
+    const result = await res.json(); // <-- NEW: parse JSON
+    
+    if (result.success) { // <-- NEW: check result.success
+      resetForm();
+      loadProducts();
+    } else {
+      alert('Operation failed: ' + (result.error || 'Unknown error'));
+    }
+  } catch (err) {
+    console.error('Product operation error:', err);
+    alert('Network error occurred');
+  }
+});
   }
 }
 

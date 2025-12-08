@@ -2,11 +2,13 @@
 require_once 'auth.php';
 require_once 'connection.php';
 
+header('Content-Type: application/json');
+
 $input = json_decode(file_get_contents('php://input'), true);
 
 if (!$input || !isset($input['id']) || !isset($input['name']) || !isset($input['price'])) {
     http_response_code(400);
-    echo "Invalid input";
+    echo json_encode(['error' => 'Missing required fields']);
     exit;
 }
 
@@ -16,17 +18,16 @@ $price = floatval($input['price']);
 
 if (!$id || !$name || $price <= 0) {
     http_response_code(400);
-    echo "Invalid input";
+    echo json_encode(['error' => 'Invalid input']);
     exit;
 }
 
-$stmt = $conn->prepare("UPDATE products SET name = ?, price = ? WHERE id = ?");
-if ($stmt->execute([$name, $price, $id])) {
-    echo "success";
-} else {
+try {
+    $stmt = $conn->prepare("UPDATE products SET name = ?, price = ? WHERE id = ?");
+    $stmt->execute([$name, $price, $id]);
+    echo json_encode(['success' => true]);
+} catch(PDOException $e) {
     http_response_code(500);
-    echo "Update failed: " . $stmt->error;
+    echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
 }
-$stmt->close();
-$conn->close();
 ?>

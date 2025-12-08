@@ -207,8 +207,8 @@
   <h2>Our <span>Products</span></h2>
   <p>Indulge in our premium coffee beans and brewing equipments</p>
 
-  <!-- Public Product Grid (loads for all users) -->
-  <div class="row" x-data="products" x-init="loadPublicProducts()">
+  <!-- Public Product Grid -->
+  <div class="row" x-data="products" x-init="init()">
     <template x-for="item in items" :key="item.id">
       <div class="product-card">
         <div class="product-icons">
