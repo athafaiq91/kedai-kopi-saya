@@ -344,15 +344,14 @@
     <!-- Admin CRUD Modal -->
     <div id="adminCrudModal" class="modal">
       <div class="modal-content">
-        <button class="close-modal" onclick="closeAdminCrudModal()" aria-label="Close admin panel">&times;</button>
+        <button class="close-modal" aria-label="Close admin panel">&times;</button>
         
         <div class="modal-header">
           <h3 class="modal-title">Manage Products</h3>
         </div>
         
         <div class="modal-body">
-          <!-- Product Form -->
-          <form id="adminProductForm" class="admin-form">
+          <form id="adminProductForm" class="admin-form" onsubmit="handleProductSubmit(event)">
             <input type="hidden" id="productId" />
             
             <div class="modal-input">

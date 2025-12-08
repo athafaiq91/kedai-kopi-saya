@@ -228,14 +228,13 @@ img {
   box-shadow: 0 0 0 3px rgba(93, 66, 56, 0.1);
 }
 
-/* Simple fix - add to your existing style.css */
 #adminCrudModal .modal-content {
-  max-height: 80vh; /* Limit modal height */
-  overflow-y: auto; /* Add scrollbar if content exceeds height */
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 #adminProductList {
-  max-height: 40vh; /* Limit product list height */
+  max-height: 40vh;
   overflow-y: auto;
   margin-top: 1rem;
   padding-right: 10px;

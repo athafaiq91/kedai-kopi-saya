@@ -372,8 +372,6 @@ function initCheckout() {
 
 // --- Admin CRUD Functions ---
 async function loadProducts() {
-  console.log('Loading products for admin...');
-  
   const list = document.getElementById('adminProductList');
   if (!list) {
     console.error('adminProductList element not found in DOM');
@@ -384,7 +382,6 @@ async function loadProducts() {
   
   try {
     const response = await fetch('php/getProducts.php');
-    console.log('📡 Response status:', response.status, response.statusText);
     
     if (response.status === 403) {
       // Not authenticated
@@ -398,7 +395,6 @@ async function loadProducts() {
     }
     
     const text = await response.text();
-    console.log('Raw response (first 500 chars):', text.substring(0, 500));
     
     let products;
     try {
@@ -421,10 +417,8 @@ async function loadProducts() {
       return;
     }
     
-    console.log(`Loaded ${products.length} products`);
-    
     if (products.length === 0) {
-      list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #666;">📭 No products found. Add your first product!</li>';
+      list.innerHTML = '<li style="text-align: center; padding: 2rem; color: #666;">No products found. Add your first product!</li>';
       return;
     }
 
@@ -465,22 +459,82 @@ async function loadProducts() {
 }
 
 window.editProduct = (id, name, img, price) => {
+  const priceNum = typeof price === 'string' ? parseFloat(price) : price;
+  
   document.getElementById('productId').value = id;
   document.getElementById('productName').value = name;
   document.getElementById('productImg').value = img;
-  document.getElementById('productPrice').value = price;
+  document.getElementById('productPrice').value = priceNum;
   document.getElementById('saveProductBtn').textContent = 'Update Product';
   document.getElementById('cancelEditBtn').style.display = 'inline';
   
-  document.querySelector('.admin-form').scrollIntoView({ behavior: 'smooth' });
-  showToast('Editing product...');
+  setTimeout(() => {
+    document.querySelector('.admin-form').scrollIntoView({ 
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }, 100);
+  
+  showToast(`Editing "${name}"`);
 };
+
+window.handleProductSubmit = async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('productId')?.value;
+  const name = document.getElementById('productName').value;
+  const img = document.getElementById('productImg').value;
+  const price = parseFloat(document.getElementById('productPrice').value);
+  
+  if (!name || !img || !price || price <= 0) {
+    showToast('Please fill all fields correctly', true);
+    return;
+  }
+  
+  const data = { name, img, price };
+  if (id) data.id = parseInt(id);
+  
+  const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
+  const messageEl = document.getElementById('adminCrudMessage');
+  messageEl.textContent = '';
+  
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    const text = await res.text();
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError);
+      showToast('Server returned invalid response', true);
+      return;
+    }
+    
+    if (result.success) {
+      const action = id ? 'updated' : 'added';
+      showToast(`Product ${action} successfully!`);
+      resetProductForm();
+      loadProducts();
+    } else {
+      const errorMsg = result.error || 'Operation failed';
+      messageEl.textContent = errorMsg;
+      showToast(`${errorMsg}`, true);
+    }
+    
+  } catch (err) {
+    console.error('Network error:', err);
+    messageEl.textContent = 'Network error occurred';
+    showToast('Network error occurred', true);
+  }
+};  
 
 window.deleteProduct = async (id) => {
   if (!confirm('Are you sure you want to delete this product?\nThis action cannot be undone.')) return;
-  
-  console.log('Deleting product ID:', id);
-  
+
   try {
     const res = await fetch('php/deleteProduct.php', {
       method: 'POST',
@@ -488,9 +542,7 @@ window.deleteProduct = async (id) => {
       body: JSON.stringify({ id })
     });
     
-    console.log('Delete response status:', res.status);
     const responseText = await res.text();
-    console.log('Delete raw response:', responseText);
     
     let result;
     try {
@@ -500,8 +552,6 @@ window.deleteProduct = async (id) => {
       showToast('Server returned invalid response', true);
       return;
     }
-    
-    console.log('Delete parsed result:', result);
     
     if (result.success) {
       showToast('Product deleted successfully!');
@@ -549,74 +599,83 @@ function initAdmin() {
     });
   }
 
-  const productForm = document.getElementById('adminProductForm');
-  if (productForm) {
-    productForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      console.log('Product form submitted');
-      
-      const id = document.getElementById('productId')?.value;
-      const name = document.getElementById('productName').value;
-      const img = document.getElementById('productImg').value;
-      const price = parseFloat(document.getElementById('productPrice').value);
-      
-      console.log('Form data:', { id, name, img, price });
+async function safeJsonParse(response) {
+  const text = await response.text();
+  
+  try {
+    return JSON.parse(text);
+  } catch (parseError) {
+    console.error('JSON parse error:', parseError.message);
 
-      if (!name || !img || !price || price <= 0) {
-        showToast('Please fill all fields correctly', true);
-        return;
-      }
-      
-      const data = { name, img, price };
-      if (id) data.id = parseInt(id);
-      
-      const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
-      const messageEl = document.getElementById('adminCrudMessage');
-      messageEl.textContent = '';
-      
+    const jsonMatch = text.match(/\{.*\}/s);
+    if (jsonMatch) {
       try {
-        console.log('Sending to', url, ':', data);
-        
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        
-        console.log('Response status:', res.status);
-        const responseText = await res.text();
-        console.log('Raw response:', responseText);
-        
-        let result;
-        try {
-          result = JSON.parse(responseText);
-        } catch (parseError) {
-          console.error('JSON parse error:', parseError);
-          showToast('Server returned invalid response', true);
-          return;
-        }
-        
-        console.log('Parsed result:', result);
-        
-        if (result.success) {
-          const action = id ? 'updated' : 'added';
-          showToast(`Product ${action} successfully!`);
-          resetProductForm();
-          loadProducts();
-        } else {
-          const errorMsg = result.error || 'Operation failed';
-          messageEl.textContent = errorMsg;
-          showToast(`${errorMsg}`, true);
-        }
-        
-      } catch (err) {
-        console.error('Network error:', err);
-        messageEl.textContent = 'Network error occurred';
-        showToast('Network error occurred', true);
+        return JSON.parse(jsonMatch[0]);
+      } catch (e) {
       }
-    });
+    }
+
+    if (text.includes('<br />') || text.includes('<html>')) {
+      return {
+        success: false,
+        error: 'Server returned HTML instead of JSON. Check PHP files for errors.'
+      };
+    }
+
+    return {
+      success: false,
+      error: `Invalid server response: ${text.substring(0, 100)}...`
+    };
   }
 }
+
+productForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById('productId')?.value;
+  const name = document.getElementById('productName').value;
+  const img = document.getElementById('productImg').value;
+  const price = parseFloat(document.getElementById('productPrice').value);
+  
+  if (!name || !img || !price || price <= 0) {
+    showToast('Please fill all fields correctly', true);
+    return;
+  }
+  
+  const data = { name, img, price };
+  if (id) data.id = parseInt(id);
+  
+  const url = id ? 'php/updateProduct.php' : 'php/addProduct.php';
+  const messageEl = document.getElementById('adminCrudMessage');
+  messageEl.textContent = '';
+  
+  try {
+    
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await safeJsonParse(res);
+    
+    if (result.success) {
+      const action = id ? 'updated' : 'added';
+      showToast(`Product ${action} successfully!`);
+      resetProductForm();
+      loadProducts();
+    } else {
+      const errorMsg = result.error || 'Operation failed';
+      messageEl.textContent = errorMsg;
+      showToast(`${errorMsg}`, true);
+    }
+    
+  } catch (err) {
+    console.error('Network error:', err);
+    messageEl.textContent = 'Network error occurred';
+    showToast('Network error occurred', true);
+  }
+});
+  }
 
 window.logoutAdmin = () => {
   if (confirm('Are you sure you want to log out?\nYou will need to login again to manage products.')) {
@@ -648,7 +707,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     })
     .catch(err => {
-      console.log('Admin check failed (normal if not logged in)');
       updateAdminButtonState(false);
     });
 
