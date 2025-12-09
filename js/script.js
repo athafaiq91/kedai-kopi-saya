@@ -52,20 +52,22 @@ document.addEventListener("alpine:init", () => {
     items: [],
     async init() {
       try {
-        const res = await fetch("api/products.php");
+        // Tambahkan timestamp (?t=...) agar browser selalu ambil data terbaru
+        const res = await fetch(`api/products.php?t=${new Date().getTime()}`);
         if (res.ok) {
           const rawData = await res.json();
           this.items = rawData.map((item) => ({
             ...item,
             price: Number(item.price),
           }));
-          // Refresh feather icons after data load
+          
+          // Refresh icon feather setelah data masuk
           setTimeout(() => {
             if (typeof feather !== "undefined") feather.replace();
           }, 100);
         }
       } catch (err) {
-        console.error("Failed to load products:", err);
+        console.error("Gagal memuat produk:", err);
         this.items = [];
       }
     },

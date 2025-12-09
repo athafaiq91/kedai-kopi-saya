@@ -1,48 +1,41 @@
 <?php
-if (ob_get_length()) ob_clean();
+ob_start();
 error_reporting(0);
 ini_set('display_errors', 0);
 
 require_once 'auth.php';
 require_once 'connection.php';
 
+if (ob_get_length()) ob_clean();
+
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true);
 
-if (!$input || !isset($input['id']) || !isset($input['name']) || !isset($input['img']) || !isset($input['price'])) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Missing required fields']);
-    exit;
+// Fallback jika JSON gagal
+if (!$input) {
+    $input = $_POST;
 }
 
-$id = intval($input['id']);
-$name = trim($input['name']);
-$img = trim($input['img']);
-$price = floatval($input['price']);
+$id = intval($input['id'] ?? 0);
+$name = trim($input['name'] ?? '');
+$img = trim($input['img'] ?? '');
+$price = floatval($input['price'] ?? 0);
 
-if (!$id || !$name || !$img || $price <= 0) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Invalid input']);
+if ($id <= 0 || empty($name) || empty($img) || $price <= 0) {
+    echo json_encode(['success' => false, 'error' => 'Data input tidak valid']);
     exit;
 }
 
 try {
     $stmt = $conn->prepare("UPDATE products SET name = ?, img = ?, price = ? WHERE id = ?");
     if ($stmt->execute([$name, $img, $price, $id])) {
-        $affectedRows = $stmt->rowCount();
-        if ($affectedRows > 0) {
-            echo json_encode(['success' => true, 'affected' => $affectedRows]);
-        } else {
-            echo json_encode(['success' => false, 'error' => 'No product found with that ID']);
-        }
+        echo json_encode(['success' => true]);
     } else {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Database update failed']);
+        echo json_encode(['success' => false, 'error' => 'Gagal update database']);
     }
 } catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Database error']);
+    echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }
 exit;
 ?>

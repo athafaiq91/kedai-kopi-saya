@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     // Hardcoded credentials (CHANGE THIS IN PRODUCTION!)
     $validUser = 'admin';
-    $validPass = 'password123'; // In production, use password_hash() and database
+    $validPass = 'admin123'; // In production, use password_hash() and database
     
     if ($username === $validUser && $password === $validPass) {
         $_SESSION['is_admin'] = true;

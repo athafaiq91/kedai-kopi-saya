@@ -176,21 +176,25 @@
         <template x-for="item in items" :key="item.id">
           <div class="product-card">
             <div class="product-icons">
-              <a href="#" @click.prevent="$store.cart.add(item)"
-                ><i data-feather="shopping-cart"></i
-              ></a>
+              <a href="#" @click.prevent="$store.cart.add(item)">
+                <i data-feather="shopping-cart"></i>
+              </a>
             </div>
             <div class="product-image">
-              <img :src="`img/products/${item.img}`" :alt="item.name" />
+              <img
+                :src="`img/products/${item.img}`"
+                :alt="item.name"
+                onerror="this.src='img/menu/1.jpg'"
+              />
             </div>
             <div class="product-content">
               <h3 x-text="item.name"></h3>
               <div class="product-stars">
-                <i data-feather="star" class="star-full"></i
-                ><i data-feather="star" class="star-full"></i
-                ><i data-feather="star" class="star-full"></i
-                ><i data-feather="star" class="star-full"></i
-                ><i data-feather="star" class="star-full"></i>
+                <i data-feather="star" class="star-full"></i>
+                <i data-feather="star" class="star-full"></i>
+                <i data-feather="star" class="star-full"></i>
+                <i data-feather="star" class="star-full"></i>
+                <i data-feather="star" class="star-full"></i>
               </div>
               <div class="product-price">
                 <span x-text="rupiah(item.price)"></span>
@@ -262,7 +266,6 @@
 
     <script src="js/script.js"></script>
     <script>
-      // Memanggil feather icon setelah Alpine selesai merender data
       document.addEventListener("alpine:initialized", () => {
         setTimeout(() => feather.replace(), 100);
       });

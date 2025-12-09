@@ -1,27 +1,31 @@
 <?php
-if (ob_get_length()) ob_clean();
-error_reporting(0);
+// Mencegah output HTML liar
+ob_start(); 
+error_reporting(0); // Sembunyikan warning PHP di output
 ini_set('display_errors', 0);
 
 require_once 'auth.php';
 require_once 'connection.php';
+
+// Bersihkan buffer output sebelum kirim JSON
+if (ob_get_length()) ob_clean(); 
+
 header('Content-Type: application/json');
 
+// Terima data JSON dari JS
 $input = json_decode(file_get_contents('php://input'), true);
 
-if (!$input || !isset($input['name']) || !isset($input['img']) || !isset($input['price'])) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Missing required fields']);
-    exit;
+// Jika decode gagal, cek apakah data dikirim sebagai POST biasa (fallback)
+if (!$input) {
+    $input = $_POST; 
 }
 
-$name = trim($input['name']);
-$img = trim($input['img']);
-$price = floatval($input['price']);
+$name = trim($input['name'] ?? '');
+$img = trim($input['img'] ?? ''); 
+$price = floatval($input['price'] ?? 0);
 
-if (!$name || !$img || $price <= 0) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Invalid input']);
+if (empty($name) || empty($img) || $price <= 0) {
+    echo json_encode(['success' => false, 'error' => 'Data tidak lengkap (Nama/Gambar/Harga kosong)']);
     exit;
 }
 
@@ -30,12 +34,10 @@ try {
     if ($stmt->execute([$name, $img, $price])) {
         echo json_encode(['success' => true, 'id' => $conn->lastInsertId()]);
     } else {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Database insert failed']);
+        echo json_encode(['success' => false, 'error' => 'Gagal insert database']);
     }
 } catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Database error']);
+    echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }
 exit;
 ?>

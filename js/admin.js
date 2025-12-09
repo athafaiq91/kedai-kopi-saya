@@ -19,7 +19,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const res = await fetch("php/check-admin.php");
     const data = await res.json();
-
     if (data.isAdmin) {
       showDashboard();
     } else {
@@ -31,20 +30,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function showLogin() {
-  loginSection.classList.remove("hidden");
-  dashboardSection.classList.add("hidden");
+  if (loginSection) loginSection.classList.remove("hidden");
+  if (dashboardSection) dashboardSection.classList.add("hidden");
 }
 
 function showDashboard() {
-  loginSection.classList.add("hidden");
-  dashboardSection.classList.remove("hidden");
-  loadProducts(); // Muat data tabel
+  if (loginSection) loginSection.classList.add("hidden");
+  if (dashboardSection) dashboardSection.classList.remove("hidden");
+  loadProducts();
 }
 
 // --- Login Handler ---
-document
-  .getElementById("adminLoginForm")
-  .addEventListener("submit", async (e) => {
+const loginForm = document.getElementById("adminLoginForm");
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
     const msg = document.getElementById("loginMessage");
@@ -56,7 +55,6 @@ document
         body: formData,
       });
       const data = await res.json();
-
       if (data.success) {
         showDashboard();
         e.target.reset();
@@ -68,13 +66,14 @@ document
       msg.textContent = "Error jaringan";
     }
   });
+}
 
 // --- Logout Handler ---
 window.logoutAdmin = async () => {
-  if (!confirm("Yakin ingin keluar dari dashboard?")) return;
+  if (!confirm("Yakin ingin keluar?")) return;
   try {
     await fetch("php/admin-logout.php");
-    showLogin();
+    location.reload();
   } catch (err) {
     alert("Gagal logout");
   }
@@ -83,108 +82,186 @@ window.logoutAdmin = async () => {
 // --- CRUD: Read Products ---
 async function loadProducts() {
   productTableBody.innerHTML =
-    '<tr><td colspan="4" style="text-align:center;">Memuat data...</td></tr>';
-
+    '<tr><td colspan="4" class="text-center">Memuat data...</td></tr>';
   try {
     const res = await fetch("php/getProducts.php");
     const products = await res.json();
 
     if (!Array.isArray(products) || products.length === 0) {
       productTableBody.innerHTML =
-        '<tr><td colspan="4" style="text-align:center;">Belum ada produk.</td></tr>';
+        '<tr><td colspan="4" class="text-center">Belum ada produk.</td></tr>';
       return;
     }
 
     productTableBody.innerHTML = products
       .map(
         (p) => `
-            <tr>
-                <td><img src="img/products/${p.img}" alt="${
-          p.name
-        }" onerror="this.src='img/menu/1.jpg'"></td>
-                <td>
-                    <strong style="font-size: 1.1em;">${p.name}</strong><br>
-                    <small style="color: #888;">File: ${p.img}</small>
-                </td>
-                <td style="color: var(--primary); font-weight: bold;">${rupiah(
-                  p.price
-                )}</td>
-                <td>
-                    <button class="btn-action btn-edit" onclick="editProduct(${
-                      p.id
-                    }, '${p.name.replace(/'/g, "\\'")}', '${p.img}', ${
-          p.price
-        })">Edit</button>
-                    <button class="btn-action btn-delete" onclick="deleteProduct(${
-                      p.id
-                    })">Hapus</button>
-                </td>
-            </tr>
-        `
+        <tr>
+            <td><img src="img/products/${p.img}?t=${new Date().getTime()}" alt="${p.name}" onerror="this.src='img/header-bg.jpeg'" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
+            <td>
+                <strong>${p.name}</strong><br>
+                <small style="color:#888;">${p.img}</small>
+            </td>
+            <td>${rupiah(p.price)}</td>
+            <td>
+                <button class="action-btn btn-edit" onclick="editProduct(${p.id}, '${p.name.replace(/'/g, "\\'")}', '${p.img}', ${p.price})">Edit</button>
+                <button class="action-btn btn-delete" onclick="deleteProduct(${p.id})">Hapus</button>
+            </td>
+        </tr>
+    `
       )
       .join("");
   } catch (err) {
     console.error(err);
     productTableBody.innerHTML =
-      '<tr><td colspan="4" style="text-align:center; color: red;">Gagal memuat data produk.</td></tr>';
+      '<tr><td colspan="4" class="text-center" style="color:red;">Gagal memuat data.</td></tr>';
   }
 }
 
-// --- CRUD: Add & Update Product ---
-productForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
+// --- CRUD: Create & Update (LOGIKA BARU 2 LANGKAH) ---
+if (productForm) {
+  productForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-  const id = document.getElementById("productId").value;
-  const name = document.getElementById("productName").value;
-  const img = document.getElementById("productImg").value;
-  const price = document.getElementById("productPrice").value;
-
-  const data = { name, img, price };
-  if (id) data.id = id;
-
-  const url = id ? "php/updateProduct.php" : "php/addProduct.php";
-  const btnText = document.getElementById("saveBtn");
-  const originalText = btnText.textContent;
-  btnText.textContent = "Menyimpan...";
-  btnText.disabled = true;
-
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      alert(
-        id ? "Produk berhasil diperbarui!" : "Produk berhasil ditambahkan!"
-      );
-      resetForm();
-      loadProducts();
-    } else {
-      alert("Gagal: " + (result.error || "Unknown error"));
+    const id = document.getElementById("productId").value;
+    const name = document.getElementById("productName").value;
+    const price = document.getElementById("productPrice").value;
+    const fileInput = document.getElementById("productImg");
+    
+    // Ambil nama file lama jika sedang edit
+    let finalImageName = fileInput.getAttribute("data-old-img") || "";
+    const btn = document.getElementById("saveBtn");
+    
+    // Validasi Sederhana di Awal
+    if (!id && fileInput.files.length === 0) {
+        alert("Wajib pilih gambar untuk produk baru!");
+        return;
     }
-  } catch (err) {
-    alert("Terjadi kesalahan jaringan");
-  } finally {
-    btnText.textContent = originalText;
-    btnText.disabled = false;
-  }
-});
 
-// --- CRUD: Delete Product ---
+    const originalText = btn.innerHTML;
+    btn.innerHTML = "Memproses...";
+    btn.disabled = true;
+
+    try {
+      // --- LANGKAH 1: UPLOAD GAMBAR (Jika ada file baru dipilih) ---
+      if (fileInput.files.length > 0) {
+        const uploadData = new FormData();
+        uploadData.append("image", fileInput.files[0]);
+
+        const uploadRes = await fetch("php/uploadApi.php", {
+            method: "POST",
+            body: uploadData
+        });
+        
+        // Cek jika respon bukan JSON (mencegah error "<")
+        const uploadText = await uploadRes.text();
+        try {
+            var uploadJson = JSON.parse(uploadText);
+        } catch (err) {
+            throw new Error("Server Error (Upload): " + uploadText);
+        }
+
+        if (!uploadJson.success) {
+          throw new Error(uploadJson.message || "Gagal upload gambar");
+        }
+        
+        // Simpan nama file baru
+        finalImageName = uploadJson.data.fileName;
+      }
+
+      // --- LANGKAH 2: SIMPAN DATA KE DATABASE ---
+      const productData = {
+        id: id,
+        name: name,
+        price: price,
+        img: finalImageName // String nama file (contoh: "img_123.jpg")
+      };
+
+      const url = id ? "php/updateProduct.php" : "php/addProduct.php";
+      
+      const dbRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }, // PENTING: Header JSON
+        body: JSON.stringify(productData),
+      });
+
+      // Cek jika respon bukan JSON (mencegah error "<")
+      const dbText = await dbRes.text();
+      try {
+          var dbJson = JSON.parse(dbText);
+      } catch (err) {
+          throw new Error("Server Error (Database): " + dbText);
+      }
+
+      if (dbJson.success) {
+        alert("Berhasil menyimpan data!");
+        resetForm();
+        loadProducts(); // Refresh tabel
+      } else {
+        throw new Error(dbJson.error || "Gagal menyimpan ke database");
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan:\n" + err.message);
+    } finally {
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+    }
+  });
+}
+
+// --- Helper Functions ---
+window.editProduct = (id, name, img, price) => {
+  document.getElementById("productId").value = id;
+  document.getElementById("productName").value = name;
+  document.getElementById("productPrice").value = price;
+
+  // Simpan nama gambar lama di attribute input file
+  const fileInput = document.getElementById("productImg");
+  fileInput.setAttribute("data-old-img", img);
+  fileInput.value = ""; // Reset file selector
+
+  // Tampilkan teks info
+  const currentImgText = document.getElementById("currentImgText");
+  if (currentImgText) {
+    currentImgText.textContent = `Gambar saat ini: ${img}`;
+    currentImgText.style.display = "block";
+  }
+
+  // Ubah tombol
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.innerHTML = '<i data-feather="edit"></i> Update Produk';
+  document.getElementById("cancelBtn").style.display = "inline-flex";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (typeof feather !== "undefined") feather.replace();
+};
+
+window.resetForm = () => {
+  productForm.reset();
+  document.getElementById("productId").value = "";
+  document.getElementById("productImg").removeAttribute("data-old-img");
+
+  const currentImgText = document.getElementById("currentImgText");
+  if (currentImgText) currentImgText.style.display = "none";
+
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.innerHTML = '<i data-feather="save"></i> Simpan Produk';
+  document.getElementById("cancelBtn").style.display = "none";
+  
+  if (typeof feather !== "undefined") feather.replace();
+};
+
 window.deleteProduct = async (id) => {
   if (!confirm("Hapus produk ini secara permanen?")) return;
-
   try {
     const res = await fetch("php/deleteProduct.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ id: id }),
     });
     const result = await res.json();
-
     if (result.success) {
       loadProducts();
     } else {
@@ -193,31 +270,4 @@ window.deleteProduct = async (id) => {
   } catch (err) {
     alert("Error koneksi");
   }
-};
-
-// --- Helper Functions ---
-window.editProduct = (id, name, img, price) => {
-  document.getElementById("productId").value = id;
-  document.getElementById("productName").value = name;
-  document.getElementById("productImg").value = img;
-  document.getElementById("productPrice").value = price;
-
-  document.getElementById("saveBtn").textContent = "Update Produk";
-  document.getElementById("saveBtn").style.backgroundColor = "#007bff";
-
-  const cancelBtn = document.getElementById("cancelBtn");
-  cancelBtn.style.display = "inline-block";
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-window.resetForm = () => {
-  productForm.reset();
-  document.getElementById("productId").value = "";
-
-  const saveBtn = document.getElementById("saveBtn");
-  saveBtn.textContent = "Simpan Produk";
-  saveBtn.style.backgroundColor = ""; // Reset ke warna CSS asli
-
-  document.getElementById("cancelBtn").style.display = "none";
 };
