@@ -39,6 +39,17 @@ CREATE TABLE `orders` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
+-- Insert initial demo products
+--
+INSERT INTO `products` (`name`, `img`, `price`) VALUES
+('Robusta Brazil', '1.jpg', 20000.00),
+('Arabica Blend', '2.jpg', 25000.00),
+('Primo Passo', '3.jpg', 30000.00),
+('Aceh Gayo', '4.jpg', 40000.00),
+('Sumatra Mandheling', '5.jpg', 45000.00),
+('Nusa Tenggara Sumba', '6.jpg', 50000.00);
+
+--
 -- Indexes for dumped tables
 --
 

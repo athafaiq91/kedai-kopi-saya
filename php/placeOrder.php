@@ -1,49 +1,59 @@
 <?php
-// Menghubungkan ke file koneksi database
 require_once 'connection.php';
 
-// Cek apakah request datang dari metode POST
+header('Content-Type: application/json');
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     
-    // 1. Validasi data dasar
     if (empty($_POST['name']) || empty($_POST['email']) || empty($_POST['phone']) || !isset($_POST['total']) || empty($_POST['items'])) {
-        echo "Data tidak lengkap. Mohon isi semua formulir.";
+        http_response_code(400);
+        echo json_encode(['error' => 'Data tidak lengkap. Mohon isi semua formulir.']);
         exit;
     }
 
-    // 2. Sanitasi input untuk mencegah XSS
-    $name = htmlspecialchars(trim($_POST['name']));
-    $email = htmlspecialchars(trim($_POST['email']));
-    $phone = htmlspecialchars(trim($_POST['phone']));
-    $total = $_POST['total'];
+    $name = trim($_POST['name']);
+    $email = trim($_POST['email']);
+    $phone = trim($_POST['phone']);
+    $total = floatval($_POST['total']);
     $items = $_POST['items'];
 
-    // 3. Persiapan Query dengan Prepared Statement
-    $query = "INSERT INTO orders (name, email, phone, total_price, items) VALUES (?, ?, ?, ?, ?)";
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Format email tidak valid.']);
+        exit;
+    }
+
+    if (!preg_match('/^[0-9\s\+\-\(\)]{8,15}$/', $phone)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Format nomor telepon tidak valid.']);
+        exit;
+    }
+
+    if (!is_numeric($total) || $total <= 0) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Total harga tidak valid.']);
+        exit;
+    }
+
+    $decoded_items = json_decode($items, true);
     
-    $stmt = $conn->prepare($query);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Format data items tidak valid: ' . json_last_error_msg()]);
+        exit;
+    }
 
-    if ($stmt) {
-        // 4. Bind parameter
-        $stmt->bind_param("sssss", $name, $email, $phone, $total, $items);
-
-        // 5. Eksekusi statement
-        if ($stmt->execute()) {
-            echo "success";
-        } else {
-            echo "Gagal menyimpan ke database: " . $stmt->error;
-        }
-
-        // 6. Tutup statement
-        $stmt->close();
-    } else {
-        echo "Gagal menyiapkan query database: " . $conn->error;
+    try {
+        $stmt = $conn->prepare("INSERT INTO orders (name, email, phone, total_price, items) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$name, $email, $phone, $total, $items]);
+        echo json_encode(['success' => true]);
+    } catch(PDOException $e) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
     }
 
 } else {
-    echo "Metode request tidak valid. Gunakan POST.";
+    http_response_code(405);
+    echo json_encode(['error' => 'Metode request tidak valid. Gunakan POST.']);
 }
-
-// Tutup koneksi database
-$conn->close();
 ?>
