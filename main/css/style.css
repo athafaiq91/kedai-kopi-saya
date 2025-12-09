@@ -717,7 +717,7 @@ img {
   min-height: 100vh;
   display: flex;
   align-items: center;
-  background-image: url("../img/header-bg.jpeg");
+  background-image: url("../../img/header-bg.jpeg");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
@@ -729,11 +729,11 @@ img {
 .hero .mask-container {
   position: absolute;
   inset: 0;
-  mask-image: url("../img/header-bg.svg");
+  mask-image: url("../../img/header-bg.svg");
   mask-repeat: no-repeat;
   mask-size: cover;
   mask-position: center;
-  -webkit-mask-image: url("../img/header-bg.svg");
+  -webkit-mask-image: url("../../img/header-bg.svg");
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: cover;
   -webkit-mask-position: center;
@@ -840,11 +840,11 @@ img {
   height: 100%;
   object-fit: cover;
   border-radius: 12px;
-  mask-image: url("../img/menu/splash.svg");
+  mask-image: url("../../img/menu/splash.svg");
   mask-size: 60%;
   mask-repeat: no-repeat;
   mask-position: center;
-  -webkit-mask-image: url("../img/menu/splash.svg");
+  -webkit-mask-image: url("../../img/menu/splash.svg");
   -webkit-mask-size: 60%;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -970,6 +970,47 @@ img {
   margin-bottom: 0.8rem;
   display: flex;
   gap: 0.2rem;
+}
+
+.products .product-stars i {
+  stroke: var(--primary); 
+  fill: none;
+  position: relative;
+  display: inline-block;
+}
+
+.products .product-stars .star-full {
+  fill: var(--primary); 
+}
+
+.products .product-stars .star-half-wrapper {
+    display: inline-flex;
+    position: relative;
+    width: 1.6em; 
+    height: 1.6em;
+    overflow: hidden;
+}
+
+.products .product-stars .star-half-wrapper .half-star-base {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    fill: none !important; 
+    -webkit-clip-path: none;
+    clip-path: none;
+}
+
+.products .product-stars .star-half-wrapper .half-star-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--primary) !important;
+    -webkit-clip-path: inset(0 50% 0 0); 
+    clip-path: inset(0 50% 0 0);
 }
 
 .products .product-price {

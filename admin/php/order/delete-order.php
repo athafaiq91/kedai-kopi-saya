@@ -3,8 +3,8 @@ if (ob_get_length()) ob_clean();
 error_reporting(0);
 ini_set('display_errors', 0);
 
-require_once 'auth.php';
-require_once 'connection.php';
+require_once '../auth.php';
+require_once '../../../main/php/connection.php';
 
 header('Content-Type: application/json');
 
@@ -18,13 +18,13 @@ if (!$id) {
 }
 
 try {
-    $stmt = $conn->prepare("DELETE FROM products WHERE id = ?");
+    $stmt = $conn->prepare("DELETE FROM orders WHERE id = ?");
     if ($stmt->execute([$id])) {
         $affectedRows = $stmt->rowCount();
         if ($affectedRows > 0) {
             echo json_encode(['success' => true, 'affected' => $affectedRows]);
         } else {
-            echo json_encode(['success' => false, 'error' => 'No product found with that ID']);
+            echo json_encode(['success' => false, 'error' => 'No order found with that ID']);
         }
     } else {
         http_response_code(500);
