@@ -102,86 +102,40 @@ function showModal(title, message, isSuccess = true) {
 document.addEventListener("alpine:init", () => {
   Alpine.data("products", () => ({
     items: [],
+
     async init() {
       try {
-        const res = await fetch(
-          `../api/products.php?t=${new Date().getTime()}`
-        );
-        if (res.ok) {
-          const rawData = await res.json();
-          this.items = rawData.map((item) => ({
-            ...item,
-            price: Number(item.price),
-          }));
+        const response = await fetch("../api/products.php");
+        this.items = await response.json();
 
-          setTimeout(() => {
-            if (typeof feather !== "undefined") feather.replace();
-          }, 100);
-        }
-      } catch (err) {
-        console.error("Gagal memuat produk:", err);
-        this.items = [];
-      }
-    },
-  }));
-
-  Alpine.data("menuItems", () => ({
-    items: [],
-    async init() {
-      try {
-        const res = await fetch(`../api/menu.php?t=${new Date().getTime()}`);
-        if (res.ok) {
-          this.items = await res.json();
-
-          setTimeout(() => {
-            if (typeof feather !== "undefined") feather.replace();
-          }, 100);
-        }
-      } catch (err) {
-        console.error("Gagal memuat menu:", err);
-        this.items = [];
-      }
-    },
-  }));
-
-  Alpine.store("cart", {
-    items: JSON.parse(localStorage.getItem("cart_items")) || [],
-    get total() {
-      return this.items.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-      );
-    },
-    get quantity() {
-      return this.items.reduce((sum, item) => sum + item.quantity, 0);
-    },
-    save() {
-      localStorage.setItem("cart_items", JSON.stringify(this.items));
-    },
-    add(newItem) {
-      const existing = this.items.find((item) => item.id === newItem.id);
-      if (existing) {
-        existing.quantity++;
-      } else {
-        this.items.push({
-          ...newItem,
-          price: Number(newItem.price),
-          quantity: 1,
+        this.$nextTick(() => {
+          feather.replace();
         });
+      } catch (error) {
+        console.error("Gagal mengambil data produk:", error);
       }
-      this.save();
     },
-    remove(id) {
-      const item = this.items.find((i) => i.id === id);
-      if (!item) return;
-      if (item.quantity > 1) {
-        item.quantity--;
-      } else {
-        this.items = this.items.filter((i) => i.id !== id);
+
+    renderStars(rating) {
+      let stars = "";
+      for (let i = 0; i < 5; i++) {
+        if (i < Math.floor(rating)) {
+          stars += '<i data-feather="star" class="star-full"></i>';
+        } else {
+          stars += '<i data-feather="star"></i>';
+        }
       }
-      this.save();
+      return stars;
     },
-  });
+
+    rupiah(number) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+      }).format(number);
+    },
+  }));
 });
 
 // --- UI Interactions ---
@@ -278,10 +232,10 @@ function initCheckout() {
 
     const name = sanitizeInput(form.querySelector('input[name="name"]').value);
     const email = sanitizeInput(
-      form.querySelector('input[name="email"]').value
+      form.querySelector('input[name="email"]').value,
     );
     const phone = sanitizeInput(
-      form.querySelector('input[name="phone"]').value
+      form.querySelector('input[name="phone"]').value,
     );
     const items = document.getElementById("cart-items-json").value;
     const total = document.getElementById("cart-total-value").value;
@@ -290,7 +244,7 @@ function initCheckout() {
       showModal(
         "Validation Error",
         "Please check your email and phone number.",
-        false
+        false,
       );
       return;
     }
@@ -313,7 +267,7 @@ function initCheckout() {
         showModal(
           "Success!",
           "Terima kasih! Pesanan Anda telah kami terima.",
-          true
+          true,
         );
 
         Alpine.store("cart").items = [];
@@ -325,7 +279,7 @@ function initCheckout() {
         showModal(
           "Error",
           "Gagal: " + (result.error || "Unknown error"),
-          false
+          false,
         );
       }
     } catch (err) {
@@ -363,14 +317,14 @@ function initContactForm() {
         showModal(
           "Success!",
           "Terima kasih! Pesan Anda telah kami terima.",
-          true
+          true,
         );
         form.reset();
       } else {
         showModal(
           "Error",
           "Gagal mengirim: " + (result.error || "Unknown error"),
-          false
+          false,
         );
       }
     } catch (err) {

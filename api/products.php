@@ -12,7 +12,6 @@ try {
         throw new Exception("Koneksi database tidak terdefinisi.");
     }
 
-    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
     $stmt = $conn->query($query);
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
