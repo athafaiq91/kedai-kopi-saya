@@ -4,7 +4,7 @@ if (getenv('VERCEL')) {
 }
 session_start();
 
-require_once '../../../main/php/connection.php';
+require_once '../../connection.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');

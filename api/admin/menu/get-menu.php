@@ -1,25 +1,23 @@
 <?php
 require_once '../auth.php';
-require_once '../../../main/php/connection.php';
+require_once '../../connection.php';
 
 header('Content-Type: application/json');
 
 try {
-    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
+    $query = "SELECT id, name, img FROM menu ORDER BY id";
     $result = mysqli_query($conn, $query);
 
     if (!$result) {
         throw new Exception(mysqli_error($conn));
     }
 
-    $products = [];
+    $menu = [];
     while ($row = mysqli_fetch_assoc($result)) {
-        $row['price'] = (float)$row['price'];
-        $row['rating'] = (float)$row['rating'];
-        $products[] = $row;
+        $menu[] = $row;
     }
     
-    echo json_encode($products);
+    echo json_encode($menu);
     
 } catch(Exception $e) {
     http_response_code(500);

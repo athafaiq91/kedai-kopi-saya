@@ -1,6 +1,6 @@
 <?php
 require_once '../auth.php';
-require_once '../../../main/php/connection.php';
+require_once '../../connection.php';
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');

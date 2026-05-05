@@ -4,7 +4,7 @@ error_reporting(0);
 ini_set('display_errors', 0);
 
 require_once '../auth.php';
-require_once '../../../main/php/connection.php';
+require_once '../../connection.php';
 
 header('Content-Type: application/json');
 
@@ -18,7 +18,7 @@ if (!$id) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "DELETE FROM products WHERE id = ?");
+    $stmt = mysqli_prepare($conn, "DELETE FROM orders WHERE id = ?");
     
     mysqli_stmt_bind_param($stmt, "i", $id);
     
@@ -28,7 +28,7 @@ try {
         if ($affectedRows > 0) {
             echo json_encode(['success' => true, 'affected' => $affectedRows]);
         } else {
-            echo json_encode(['success' => false, 'error' => 'No product found with that ID']);
+            echo json_encode(['success' => false, 'error' => 'No order found with that ID']);
         }
     } else {
         http_response_code(500);

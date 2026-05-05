@@ -303,7 +303,7 @@ function initCheckout() {
     formData.append("total", total);
 
     try {
-      const response = await fetch("php/place-order.php", {
+      const response = await fetch("api/main/place-order.php", {
         method: "POST",
         body: formData,
       });
@@ -353,7 +353,7 @@ function initContactForm() {
     const formData = new FormData(form);
 
     try {
-      const response = await fetch("php/submit-contact.php", {
+      const response = await fetch("api/main/submit-contact.php", {
         method: "POST",
         body: formData,
       });

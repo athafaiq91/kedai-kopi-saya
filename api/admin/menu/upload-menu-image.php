@@ -7,7 +7,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Mengambil kredensial dari string tunggal di Environment Variable
 $cloudinaryUrl = getenv('CLOUDINARY_URL'); 
 
 if (!$cloudinaryUrl) {
@@ -15,7 +14,6 @@ if (!$cloudinaryUrl) {
     exit;
 }
 
-// Membedah URL untuk mendapatkan cloud_name, api_key, dan api_secret
 $parsedUrl = parse_url($cloudinaryUrl);
 $apiKey = $parsedUrl['user'];
 $apiSecret = $parsedUrl['pass'];
@@ -28,7 +26,6 @@ if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
 
 $file = $_FILES['image']['tmp_name'];
 
-// Proses Upload ke Cloudinary menggunakan cURL
 $ch = curl_init();
 $timestamp = time();
 $signature = sha1("timestamp=" . $timestamp . $apiSecret);
