@@ -1,7 +1,7 @@
 <?php
 ob_start(); 
-error_reporting(0); 
-ini_set('display_errors', 0);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 require_once '../auth.php';
 require_once '../../connection.php';
@@ -32,13 +32,24 @@ try {
     $stmt->bindParam(':name', $name);
     $stmt->bindParam(':img', $img);
     
-    if ($stmt->execute()) {
-        echo json_encode(['success' => true, 'id' => $conn->lastInsertId()]);
-    } else {
-        echo json_encode(['success' => false, 'error' => 'Gagal insert database']);
-    }
+    $stmt->execute();
+    
+    echo json_encode([
+        'success' => true, 
+        'id' => $conn->lastInsertId(),
+        'message' => 'Data berhasil masuk ke Supabase'
+    ]);
+
+} catch (PDOException $e) {
+    echo json_encode([
+        'success' => false, 
+        'error' => 'Database Error: ' . $e->getMessage()
+    ]);
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+    echo json_encode([
+        'success' => false, 
+        'error' => 'General Error: ' . $e->getMessage()
+    ]);
 }
 exit;
 ?>
