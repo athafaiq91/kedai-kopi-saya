@@ -1,0 +1,25 @@
+# Larang upload file environment (SANGAT PENTING)
+.env
+
+# Larang upload file database lokal (SQL)
+*.sql
+
+# Folder vendor (jika menggunakan Composer nantinya)
+/vendor/
+
+# File log dan error
+*.log
+error_log
+
+# File sistem operasi
+.DS_Store
+Thumbs.db
+
+# Folder session sementara (jika ada di lokal)
+/sessions/
+
+# Aset gambar hasil upload lama (karena sekarang pakai Cloudinary)
+img/products/*
+img/menu/*
+!img/products/.gitkeep
+!img/menu/.gitkeep

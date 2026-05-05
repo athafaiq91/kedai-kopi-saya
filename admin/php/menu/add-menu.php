@@ -22,12 +22,17 @@ if (empty($name) || empty($img)) {
 }
 
 try {
-    $stmt = $conn->prepare("INSERT INTO menu_items (name, img) VALUES (?, ?)");
-    if ($stmt->execute([$name, $img])) {
-        echo json_encode(['success' => true, 'id' => $conn->lastInsertId()]);
+    $stmt = mysqli_prepare($conn, "INSERT INTO menu_items (name, img) VALUES (?, ?)");
+    
+    mysqli_stmt_bind_param($stmt, "ss", $name, $img);
+    
+    if (mysqli_stmt_execute($stmt)) {
+        echo json_encode(['success' => true, 'id' => mysqli_insert_id($conn)]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal insert database']);
     }
+    
+    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }

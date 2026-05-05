@@ -23,12 +23,17 @@ if ($id <= 0 || empty($name) || empty($img)) {
 }
 
 try {
-    $stmt = $conn->prepare("UPDATE menu_items SET name = ?, img = ? WHERE id = ?");
-    if ($stmt->execute([$name, $img, $id])) {
+    $stmt = mysqli_prepare($conn, "UPDATE menu_items SET name = ?, img = ? WHERE id = ?");
+    
+    mysqli_stmt_bind_param($stmt, "ssi", $name, $img, $id);
+    
+    if (mysqli_stmt_execute($stmt)) {
         echo json_encode(['success' => true]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal update database']);
     }
+    
+    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }

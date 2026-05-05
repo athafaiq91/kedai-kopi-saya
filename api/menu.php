@@ -8,11 +8,21 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
 try {
-    $stmt = $conn->query("SELECT id, name, img FROM menu_items ORDER BY id");
-    $menu = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $query = "SELECT id, name, img FROM menu_items ORDER BY id";
+    $result = mysqli_query($conn, $query);
+
+    if (!$result) {
+        throw new Exception(mysqli_error($conn));
+    }
+
+    $menu = [];
+    while ($row = mysqli_fetch_assoc($result)) {
+        $menu[] = $row;
+    }
+
     echo json_encode($menu);
     
-} catch(PDOException $e) {
+} catch(Exception $e) {
     echo json_encode([]);
 }
 ?>

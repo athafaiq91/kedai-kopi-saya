@@ -1,15 +1,15 @@
 <?php
-$hostname = "localhost";
-$username = "root";
-$password = "";
-$database = "kedaikopi_db";
+$host = getenv('DB_HOST');
+$port = getenv('DB_PORT');
+$user = getenv('DB_USERNAME');
+$pass = getenv('DB_PASSWORD');
+$db = getenv('DB_DATABASE');
 
-try {
-    $conn = new PDO("mysql:host=$hostname;dbname=$database", $username, $password);
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-    $conn->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
-} catch(PDOException $e) {
-    die("Connection failed: " . $e->getMessage());
+$conn = mysqli_init();
+
+mysqli_real_connect($conn, $host, $user, $pass, $db, $port, NULL, MYSQLI_CLIENT_SSL);
+
+if (mysqli_connect_errno()) {
+    die("Koneksi gagal: " . mysqli_connect_error());
 }
 ?>

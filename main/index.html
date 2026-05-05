@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -28,7 +28,7 @@
       <a href="#" class="navbar-logo">Kaffa<span> Mystique</span></a>
       <div class="navbar-fill"></div>
       <div class="navbar-nav">
-        <a href="#about">About Us</a>
+        <a href="#t">About Us</a>
         <a href="#menu">Menu</a>
         <a href="#products">Products</a>
         <a href="#contact">Contact</a>
@@ -59,7 +59,7 @@
         <h4 x-show="!$store.cart.items.length">Your cart is empty</h4>
         <template x-for="item in $store.cart.items" :key="item.id">
           <div class="cart-item">
-            <img :src="`../img/products/${item.img}`" :alt="item.name" />
+            <img :src="item.img" :alt="item.name" />
             <div class="item-detail">
               <h3 x-text="item.name"></h3>
               <div class="item-price">
@@ -144,11 +144,7 @@
       <div class="row" x-data="menuItems" x-init="init()">
         <template x-for="item in items" :key="item.id">
           <div class="menu-card">
-            <img
-              :src="`../img/menu/${item.img}`"
-              :alt="item.name"
-              onerror="this.src='../img/menu/1.jpg'"
-            />
+            <img :src="item.img" :alt="item.name" />
             <h3 class="menu-card-title" x-text="item.name"></h3>
           </div>
         </template>
@@ -173,11 +169,7 @@
               </a>
             </div>
             <div class="product-image">
-              <img
-                :src="`../img/products/${item.img}`"
-                :alt="item.name"
-                onerror="this.src='../img/menu/1.jpg'"
-              />
+              <img :src="item.img" :alt="item.name" />
             </div>
             <div class="product-content">
               <h3 x-text="item.name"></h3>

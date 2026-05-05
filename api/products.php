@@ -8,19 +8,25 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
 try {
-    // Memastikan kolom rating disertakan
-    $stmt = $conn->query("SELECT id, name, img, price, rating FROM products ORDER BY id");
-    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
+    $result = mysqli_query($conn, $query);
 
-    foreach ($products as &$product) {
-        // Memastikan price adalah float
-        $product['price'] = (float)$product['price'];
+    if (!$result) {
+        throw new Exception(mysqli_error($conn));
+    }
+
+    $products = [];
+    while ($row = mysqli_fetch_assoc($result)) {
+        $row['price'] = (float)$row['price'];
+        $row['rating'] = (float)$row['rating'];
+        
+        $products[] = $row;
     }
     
     echo json_encode($products);
     
-} catch(PDOException $e) {
-    // Mengembalikan array kosong jika terjadi error
+} catch(Exception $e) {
+    // Mengembalikan array kosong jika terjadi erro agar aplikasi tidak crash
     echo json_encode([]);
 }
 ?>

@@ -18,9 +18,13 @@ if (!$id) {
 }
 
 try {
-    $stmt = $conn->prepare("DELETE FROM menu_items WHERE id = ?");
-    if ($stmt->execute([$id])) {
-        $affectedRows = $stmt->rowCount();
+    $stmt = mysqli_prepare($conn, "DELETE FROM menu WHERE id = ?");
+    
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    
+    if (mysqli_stmt_execute($stmt)) {
+        $affectedRows = mysqli_stmt_affected_rows($stmt);
+        
         if ($affectedRows > 0) {
             echo json_encode(['success' => true, 'affected' => $affectedRows]);
         } else {
@@ -30,6 +34,8 @@ try {
         http_response_code(500);
         echo json_encode(['success' => false, 'error' => 'Database delete failed']);
     }
+    
+    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'error' => 'Database error']);
