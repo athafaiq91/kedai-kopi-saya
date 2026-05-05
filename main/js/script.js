@@ -99,42 +99,39 @@ function showModal(title, message, isSuccess = true) {
 }
 
 // --- Alpine.js Initialization ---
-document.addEventListener("alpine:init", () => {
-  Alpine.data("products", () => ({
+document.addEventListener('alpine:init', () => {
+  // Komponen untuk Menu
+  Alpine.data('menuItems', () => ({
     items: [],
-
     async init() {
       try {
-        const response = await fetch("../api/products.php");
+        const response = await fetch('../../api/menu.php'); // Sesuaikan folder API Anda
         this.items = await response.json();
-
-        this.$nextTick(() => {
-          feather.replace();
-        });
       } catch (error) {
-        console.error("Gagal mengambil data produk:", error);
+        console.error('Gagal memuat menu:', error);
+      }
+    }
+  }));
+
+  // Komponen untuk Produk
+  Alpine.data('products', () => ({
+    items: [],
+    async init() {
+      try {
+        const response = await fetch('../../api/products.php'); // Sesuaikan folder API Anda
+        this.items = await response.json();
+      } catch (error) {
+        console.error('Gagal memuat produk:', error);
       }
     },
-
-    renderStars(rating) {
-      let stars = "";
-      for (let i = 0; i < 5; i++) {
-        if (i < Math.floor(rating)) {
-          stars += '<i data-feather="star" class="star-full"></i>';
-        } else {
-          stars += '<i data-feather="star"></i>';
-        }
-      }
-      return stars;
-    },
-
+    // Fungsi tambahan untuk produk
     rupiah(number) {
-      return new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
         minimumFractionDigits: 0,
       }).format(number);
-    },
+    }
   }));
 });
 
