@@ -1,19 +1,11 @@
 {
   "functions": {
-    "api/*.php": {
-      "runtime": "vercel-php@0.7.5"
-    },
-    "admin/php/**/*.php": {
-      "runtime": "vercel-php@0.7.5"
-    },
-    "main/php/**/*.php": {
+    "api/**/*.php": {
       "runtime": "vercel-php@0.7.5"
     }
   },
   "routes": [
-    {
-      "src": "/(api|admin/php|main/php)/(.*).php",
-      "dest": "/$1/$2.php"
-    }
+    { "src": "/api/(.*)", "dest": "/api/$1.php" },
+    { "src": "/admin/php/(.*)", "dest": "/api/admin_proxy.php?path=$1" }
   ]
 }
