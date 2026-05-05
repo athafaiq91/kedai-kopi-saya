@@ -18,12 +18,16 @@ if (!$id) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "DELETE FROM orders WHERE id = ?");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "DELETE FROM orders WHERE id = :id";
+    $stmt = $conn->prepare($sql);
+    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
     
-    mysqli_stmt_bind_param($stmt, "i", $id);
-    
-    if (mysqli_stmt_execute($stmt)) {
-        $affectedRows = mysqli_stmt_affected_rows($stmt);
+    if ($stmt->execute()) {
+        $affectedRows = $stmt->rowCount();
         
         if ($affectedRows > 0) {
             echo json_encode(['success' => true, 'affected' => $affectedRows]);
@@ -34,8 +38,6 @@ try {
         http_response_code(500);
         echo json_encode(['success' => false, 'error' => 'Database delete failed']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'error' => 'Database error']);

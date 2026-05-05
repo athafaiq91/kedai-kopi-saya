@@ -28,17 +28,24 @@ if ($id <= 0 || empty($name) || empty($img) || $price <= 0) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "UPDATE products SET name = ?, img = ?, price = ?, rating = ? WHERE id = ?");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "UPDATE products SET name = :name, img = :img, price = :price, rating = :rating WHERE id = :id";
+    $stmt = $conn->prepare($sql);
     
-    mysqli_stmt_bind_param($stmt, "ssddi", $name, $img, $price, $rating, $id);
+    $stmt->bindParam(':name', $name);
+    $stmt->bindParam(':img', $img);
+    $stmt->bindParam(':price', $price);
+    $stmt->bindParam(':rating', $rating);
+    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
     
-    if (mysqli_stmt_execute($stmt)) {
+    if ($stmt->execute()) {
         echo json_encode(['success' => true]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal update database']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }

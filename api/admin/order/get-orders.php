@@ -6,15 +6,16 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
 try {
-    $query = "SELECT id, name, email, phone, total_price, items, status, created_at FROM orders ORDER BY created_at DESC";
-    $result = mysqli_query($conn, $query);
-
-    if (!$result) {
-        throw new Exception(mysqli_error($conn));
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
     }
 
+    $query = "SELECT id, name, email, phone, total_price, items, status, created_at FROM orders ORDER BY created_at DESC";
+    $stmt = $conn->query($query);
+
     $orders = [];
-    while ($row = mysqli_fetch_assoc($result)) {
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $row['id'] = (int)$row['id'];
         $row['total_price'] = (float)$row['total_price'];
         $orders[] = $row;
     }

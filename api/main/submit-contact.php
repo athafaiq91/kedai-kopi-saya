@@ -2,9 +2,9 @@
 require_once '../connection.php';
 
 header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    
     $name = trim($_POST['name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
@@ -23,17 +23,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     try {
-        $stmt = mysqli_prepare($conn, "INSERT INTO messages (name, email, phone, message) VALUES (?, ?, ?, ?)");
+        $sql = "INSERT INTO messages (name, email, phone, message) VALUES (:name, :email, :phone, :message)";
+        $stmt = $conn->prepare($sql);
         
-        mysqli_stmt_bind_param($stmt, "ssss", $name, $email, $phone, $message);
+        $stmt->bindParam(':name', $name);
+        $stmt->bindParam(':email', $email);
+        $stmt->bindParam(':phone', $phone);
+        $stmt->bindParam(':message', $message);
         
-        if (mysqli_stmt_execute($stmt)) {
+        if ($stmt->execute()) {
             echo json_encode(['success' => true]);
         } else {
-            throw new Exception(mysqli_error($conn));
+            throw new Exception("Gagal menyimpan pesan.");
         }
 
-        mysqli_stmt_close($stmt);
     } catch(Exception $e) {
         http_response_code(500);
         echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);

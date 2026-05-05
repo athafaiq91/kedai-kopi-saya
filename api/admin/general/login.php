@@ -14,11 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     unset($_SESSION['login_time']);
 
     try {
-        $stmt = mysqli_prepare($conn, "SELECT id, name, password FROM users WHERE username = ? LIMIT 1");
-        mysqli_stmt_bind_param($stmt, "s", $username);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $user = mysqli_fetch_assoc($result);
+        if (!$conn) {
+            throw new Exception("Koneksi database tidak tersedia.");
+        }
+
+        $stmt = $conn->prepare("SELECT id, name, password FROM users WHERE username = :username LIMIT 1");
+        $stmt->bindParam(':username', $username);
+        $stmt->execute();
+        
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && $password === $user['password']) {
             $_SESSION['is_admin'] = true;
@@ -39,7 +43,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Content-Type: application/json');
             echo json_encode(['error' => 'Username atau password salah']);
         }
-        mysqli_stmt_close($stmt);
     } catch (Exception $e) {
         http_response_code(500);
         header('Content-Type: application/json');

@@ -5,15 +5,16 @@ require_once '../../connection.php';
 header('Content-Type: application/json');
 
 try {
-    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
-    $result = mysqli_query($conn, $query);
-
-    if (!$result) {
-        throw new Exception(mysqli_error($conn));
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
     }
 
+    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
+    $stmt = $conn->query($query);
+
     $products = [];
-    while ($row = mysqli_fetch_assoc($result)) {
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $row['id'] = (int)$row['id'];
         $row['price'] = (float)$row['price'];
         $row['rating'] = (float)$row['rating'];
         $products[] = $row;

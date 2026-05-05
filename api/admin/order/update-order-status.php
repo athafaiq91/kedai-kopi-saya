@@ -15,7 +15,6 @@ $input = json_decode(file_get_contents('php://input'), true);
 $id = intval($input['id'] ?? 0);
 $status = trim($input['status'] ?? '');
 
-// Validasi input
 if ($id <= 0 || !in_array($status, ['pending', 'completed'])) {
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'ID order atau status tidak valid']);
@@ -23,12 +22,18 @@ if ($id <= 0 || !in_array($status, ['pending', 'completed'])) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "UPDATE orders SET status = ? WHERE id = ?");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "UPDATE orders SET status = :status WHERE id = :id";
+    $stmt = $conn->prepare($sql);
     
-    mysqli_stmt_bind_param($stmt, "si", $status, $id);
+    $stmt->bindParam(':status', $status);
+    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
     
-    if (mysqli_stmt_execute($stmt)) {
-        $affectedRows = mysqli_stmt_affected_rows($stmt);
+    if ($stmt->execute()) {
+        $affectedRows = $stmt->rowCount();
         
         if ($affectedRows > 0) {
             echo json_encode(['success' => true]);
@@ -38,8 +43,6 @@ try {
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal update database']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);

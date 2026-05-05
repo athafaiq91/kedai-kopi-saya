@@ -27,17 +27,23 @@ if (empty($name) || empty($img) || $price <= 0) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "INSERT INTO products (name, img, price, rating) VALUES (?, ?, ?, ?)");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "INSERT INTO products (name, img, price, rating) VALUES (:name, :img, :price, :rating)";
+    $stmt = $conn->prepare($sql);
     
-    mysqli_stmt_bind_param($stmt, "ssdd", $name, $img, $price, $rating);
+    $stmt->bindParam(':name', $name);
+    $stmt->bindParam(':img', $img);
+    $stmt->bindParam(':price', $price);
+    $stmt->bindParam(':rating', $rating);
     
-    if (mysqli_stmt_execute($stmt)) {
-        echo json_encode(['success' => true, 'id' => mysqli_insert_id($conn)]);
+    if ($stmt->execute()) {
+        echo json_encode(['success' => true, 'id' => $conn->lastInsertId()]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal insert database']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }

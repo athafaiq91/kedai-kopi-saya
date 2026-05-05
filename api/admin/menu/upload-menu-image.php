@@ -7,17 +7,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$cloudinaryUrl = getenv('CLOUDINARY_URL'); 
+$cloudName = getenv('CLOUDINARY_CLOUD_NAME');
+$apiKey = getenv('CLOUDINARY_API_KEY');
+$apiSecret = getenv('CLOUDINARY_API_SECRET');
 
-if (!$cloudinaryUrl) {
-    echo json_encode(['success' => false, 'message' => 'Konfigurasi Cloudinary tidak ditemukan']);
+if (!$cloudName || !$apiKey || !$apiSecret) {
+    echo json_encode(['success' => false, 'message' => 'Konfigurasi Cloudinary tidak lengkap']);
     exit;
 }
-
-$parsedUrl = parse_url($cloudinaryUrl);
-$apiKey = $parsedUrl['user'];
-$apiSecret = $parsedUrl['pass'];
-$cloudName = $parsedUrl['host'];
 
 if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
     echo json_encode(['success' => false, 'message' => 'File tidak ditemukan atau error upload']);
@@ -55,3 +52,4 @@ if (isset($result['secure_url'])) {
     echo json_encode(['success' => false, 'message' => 'Gagal upload', 'error' => $result]);
 }
 exit;
+?>

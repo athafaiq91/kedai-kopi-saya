@@ -2,10 +2,9 @@
 require_once '../connection.php';
 
 header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    
-    // Validasi input data
     if (empty($_POST['name']) || empty($_POST['email']) || empty($_POST['phone']) || !isset($_POST['total']) || empty($_POST['items'])) {
         http_response_code(400);
         echo json_encode(['error' => 'Data tidak lengkap. Mohon isi semua formulir.']);
@@ -36,25 +35,29 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
     }
 
-    $decoded_items = json_decode($items, true);
+    json_decode($items);
     if (json_last_error() !== JSON_ERROR_NONE) {
         http_response_code(400);
-        echo json_encode(['error' => 'Format data items tidak valid: ' . json_last_error_msg()]);
+        echo json_encode(['error' => 'Format data items tidak valid.']);
         exit;
     }
 
     try {
-        $stmt = mysqli_prepare($conn, "INSERT INTO orders (name, email, phone, total_price, items) VALUES (?, ?, ?, ?, ?)");
+        $sql = "INSERT INTO orders (name, email, phone, total_price, items) VALUES (:name, :email, :phone, :total, :items)";
+        $stmt = $conn->prepare($sql);
         
-        mysqli_stmt_bind_param($stmt, "sssds", $name, $email, $phone, $total, $items);
+        $stmt->bindParam(':name', $name);
+        $stmt->bindParam(':email', $email);
+        $stmt->bindParam(':phone', $phone);
+        $stmt->bindParam(':total', $total);
+        $stmt->bindParam(':items', $items);
         
-        if (mysqli_stmt_execute($stmt)) {
+        if ($stmt->execute()) {
             echo json_encode(['success' => true]);
         } else {
-            throw new Exception(mysqli_error($conn));
+            throw new Exception("Gagal mengeksekusi pesanan.");
         }
 
-        mysqli_stmt_close($stmt);
     } catch(Exception $e) {
         http_response_code(500);
         echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);

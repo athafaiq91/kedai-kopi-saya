@@ -11,7 +11,10 @@ if (ob_get_length()) ob_clean();
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true);
-if (!$input) { $input = $_POST; }
+
+if (!$input) {
+    $input = $_POST;
+}
 
 $id = intval($input['id'] ?? 0);
 $name = trim($input['name'] ?? '');
@@ -23,17 +26,22 @@ if ($id <= 0 || empty($name) || empty($img)) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "UPDATE menu_items SET name = ?, img = ? WHERE id = ?");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "UPDATE menu_items SET name = :name, img = :img WHERE id = :id";
+    $stmt = $conn->prepare($sql);
     
-    mysqli_stmt_bind_param($stmt, "ssi", $name, $img, $id);
+    $stmt->bindParam(':name', $name);
+    $stmt->bindParam(':img', $img);
+    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
     
-    if (mysqli_stmt_execute($stmt)) {
+    if ($stmt->execute()) {
         echo json_encode(['success' => true]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal update database']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }

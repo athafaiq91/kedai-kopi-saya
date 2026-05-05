@@ -22,17 +22,21 @@ if (empty($name) || empty($img)) {
 }
 
 try {
-    $stmt = mysqli_prepare($conn, "INSERT INTO menu_items (name, img) VALUES (?, ?)");
+    if (!$conn) {
+        throw new Exception("Koneksi database tidak tersedia.");
+    }
+
+    $sql = "INSERT INTO menu_items (name, img) VALUES (:name, :img)";
+    $stmt = $conn->prepare($sql);
     
-    mysqli_stmt_bind_param($stmt, "ss", $name, $img);
+    $stmt->bindParam(':name', $name);
+    $stmt->bindParam(':img', $img);
     
-    if (mysqli_stmt_execute($stmt)) {
-        echo json_encode(['success' => true, 'id' => mysqli_insert_id($conn)]);
+    if ($stmt->execute()) {
+        echo json_encode(['success' => true, 'id' => $conn->lastInsertId()]);
     } else {
         echo json_encode(['success' => false, 'error' => 'Gagal insert database']);
     }
-    
-    mysqli_stmt_close($stmt);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
 }
