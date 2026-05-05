@@ -29,8 +29,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['admin_name'] = $user['name'];
             $_SESSION['login_time'] = time();
             
-            session_regenerate_id(true);
-            
             header('Content-Type: application/json');
             echo json_encode([
                 'success' => true, 
