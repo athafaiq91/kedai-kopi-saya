@@ -3,9 +3,5 @@
     "api/**/*.php": {
       "runtime": "vercel-php@0.7.5"
     }
-  },
-  "routes": [
-    { "src": "/api/(.*)", "dest": "/api/$1.php" },
-    { "src": "/admin/php/(.*)", "dest": "/api/admin_proxy.php?path=$1" }
-  ]
+  }
 }
