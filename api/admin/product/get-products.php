@@ -1,6 +1,6 @@
 <?php
-require_once '../auth.php';
-require_once '../../connection.php';
+require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/../../../connection.php';
 
 header('Content-Type: application/json');
 

@@ -1,6 +1,5 @@
 <?php
-// Gunakan path relatif yang benar: naik satu tingkat ke folder api/ untuk menemukan connection.php
-require_once '../connection.php';
+require_once __DIR__ . '/../connection.php';
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');

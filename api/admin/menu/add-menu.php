@@ -3,8 +3,8 @@ ob_start();
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-require_once '../auth.php';
-require_once '../../connection.php';
+require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/../../../connection.php';
 
 if (ob_get_length()) ob_clean(); 
 

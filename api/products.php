@@ -2,7 +2,7 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-require_once 'connection.php'; 
+require_once __DIR__ . '/connection.php';
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');

@@ -3,8 +3,8 @@ if (ob_get_length()) ob_clean();
 error_reporting(0);
 ini_set('display_errors', 0);
 
-require_once '../auth.php';
-require_once '../../connection.php';
+require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/../../../connection.php';
 
 header('Content-Type: application/json');
 
