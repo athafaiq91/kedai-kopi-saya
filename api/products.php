@@ -2,12 +2,16 @@
 error_reporting(0);
 ini_set('display_errors', 0);
 
-require_once 'connection.php';
+require_once '../connection.php'; 
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
 try {
+    if (!$conn) {
+        throw new Exception("Database connection failed");
+    }
+
     $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
     $result = mysqli_query($conn, $query);
 
@@ -17,6 +21,7 @@ try {
 
     $products = [];
     while ($row = mysqli_fetch_assoc($result)) {
+        $row['id'] = (int)$row['id'];
         $row['price'] = (float)$row['price'];
         $row['rating'] = (float)$row['rating'];
         
@@ -26,7 +31,6 @@ try {
     echo json_encode($products);
     
 } catch(Exception $e) {
-    // Mengembalikan array kosong jika terjadi erro agar aplikasi tidak crash
     echo json_encode([]);
 }
 ?>
