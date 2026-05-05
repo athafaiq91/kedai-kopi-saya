@@ -143,7 +143,7 @@
       <div class="row" x-data="menuItems" x-init="init()">
         <template x-for="item in items" :key="item.id">
           <div class="menu-card">
-            <img :src="item.img" :alt="item.name" />
+            <img src="<?= $row['img']; ?>" alt="Menu">
             <h3 class="menu-card-title" x-text="item.name"></h3>
           </div>
         </template>
@@ -168,7 +168,7 @@
               </a>
             </div>
             <div class="product-image">
-              <img :src="item.img" :alt="item.name" />
+              <img src="<?= $row['img']; ?>" alt="Product">
             </div>
             <div class="product-content">
               <h3 x-text="item.name"></h3>
