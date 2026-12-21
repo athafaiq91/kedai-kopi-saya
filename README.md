@@ -1,9 +1,3 @@
-# README - Website Kedai Kopi
-
-Ini adalah ringkasan dan panduan untuk proyek website kedai kopi ini.
-
------
-
 ## Deskripsi Proyek
 
 Website ini adalah platform e-commerce sederhana untuk kedai kopi, yang memungkinkan pelanggan untuk melihat menu, produk biji kopi, melakukan pemesanan (checkout), dan mengirimkan pesan kontak. Dilengkapi dengan dashboard admin terpisah untuk mengelola data produk, menu, pesanan, dan pesan masuk.
