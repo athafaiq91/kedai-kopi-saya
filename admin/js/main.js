@@ -86,13 +86,18 @@ if (loginForm) {
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
+    const payload = {
+      username: String(formData.get("username") || "").trim(),
+      password: String(formData.get("password") || ""),
+    };
     const msg = document.getElementById("loginMessage");
     msg.textContent = "Memproses...";
 
     try {
       const res = await fetch("/api/admin/general/login.php", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
       const text = await res.text();
       let data;
