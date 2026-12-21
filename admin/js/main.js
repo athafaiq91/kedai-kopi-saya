@@ -28,7 +28,7 @@ const messageTableBody = document.getElementById("messageTableBody");
  */
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    const res = await fetch("../api/admin/general/check-session.php");
+    const res = await fetch("/api/admin/general/check-session.php");
     const data = await res.json();
     if (data.isAdmin) {
       showDashboard();
@@ -73,11 +73,19 @@ if (loginForm) {
     msg.textContent = "Memproses...";
 
     try {
-      const res = await fetch("../api/admin/general/login.php", {
+      const res = await fetch("/api/admin/general/login.php", {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        msg.textContent = "Server error: respons tidak valid.";
+        console.error("Login raw response:", text);
+        return;
+      }
       if (data.success) {
         showDashboard();
         e.target.reset();
@@ -97,7 +105,7 @@ if (loginForm) {
 window.logoutAdmin = async () => {
   if (!confirm("Yakin ingin keluar?")) return;
   try {
-    await fetch("../api/admin/general/logout.php");
+    await fetch("/api/admin/general/logout.php");
     location.reload();
   } catch (err) {
     alert("Gagal logout");
@@ -115,7 +123,7 @@ async function loadProducts() {
   productTableBody.innerHTML =
     '<tr><td colspan="4" class="text-center">Memuat data...</td></tr>';
   try {
-    const res = await fetch("../api/admin/product/get-products.php");
+    const res = await fetch("/api/admin/product/get-products.php");
     const products = await res.json();
 
     if (!Array.isArray(products) || products.length === 0) {
@@ -192,7 +200,7 @@ if (productForm) {
         const uploadData = new FormData();
         uploadData.append("image", fileInput.files[0]);
         const uploadRes = await fetch(
-          "../api/admin/product/upload-product-image.php",
+          "/api/admin/product/upload-product-image.php",
           {
             method: "POST",
             body: uploadData,
@@ -220,8 +228,8 @@ if (productForm) {
         rating: rating,
       };
       const url = id
-        ? "../api/admin/product/update-product.php"
-        : "../api/admin/product/add-product.php";
+        ? "/api/admin/product/update-product.php"
+        : "/api/admin/product/add-product.php";
       const dbRes = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -307,7 +315,7 @@ window.resetForm = () => {
 window.deleteProduct = async (id) => {
   if (!confirm("Hapus produk ini secara permanen?")) return;
   try {
-    const res = await fetch("../api/admin/product/delete-product.php", {
+    const res = await fetch("/api/admin/product/delete-product.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: id }),
@@ -335,7 +343,7 @@ async function loadMenu() {
   menuTableBody.innerHTML =
     '<tr><td colspan="3" class="text-center">Memuat data menu...</td></tr>';
   try {
-    const res = await fetch("../api/admin/menu/get-menu.php");
+    const res = await fetch("/api/admin/menu/get-menu.php");
     const menuItems = await res.json();
 
     if (!Array.isArray(menuItems) || menuItems.length === 0) {
@@ -404,7 +412,7 @@ if (menuForm) {
         const uploadData = new FormData();
         uploadData.append("image", fileInput.files[0]);
 
-        const uploadRes = await fetch("../api/admin/menu/upload-menu-image.php", {
+        const uploadRes = await fetch("/api/admin/menu/upload-menu-image.php", {
           method: "POST",
           body: uploadData,
         });
@@ -430,8 +438,8 @@ if (menuForm) {
       };
 
       const url = id
-        ? "../api/admin/menu/update-menu.php"
-        : "../api/admin/menu/add-menu.php";
+        ? "/api/admin/menu/update-menu.php"
+        : "/api/admin/menu/add-menu.php";
 
       const dbRes = await fetch(url, {
         method: "POST",
@@ -516,7 +524,7 @@ window.resetMenuForm = () => {
 window.deleteMenu = async (id) => {
   if (!confirm("Hapus menu ini secara permanen?")) return;
   try {
-    const res = await fetch("../api/admin/menu/delete-menu.php", {
+    const res = await fetch("/api/admin/menu/delete-menu.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: id }),
@@ -544,7 +552,7 @@ async function loadOrders() {
   orderTableBody.innerHTML =
     '<tr><td colspan="6" class="text-center">Memuat data pesanan...</td></tr>';
   try {
-    const res = await fetch("../api/admin/order/get-orders.php");
+    const res = await fetch("/api/admin/order/get-orders.php");
     const orders = await res.json();
 
     if (!Array.isArray(orders) || orders.length === 0) {
@@ -651,7 +659,7 @@ window.showChangeStatusModal = async (id, currentStatus) => {
     return;
 
   try {
-    const res = await fetch("../api/admin/order/update-order-status.php", {
+    const res = await fetch("/api/admin/order/update-order-status.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: id, status: newStatus }),
@@ -680,7 +688,7 @@ window.deleteOrder = async (id) => {
   )
     return;
   try {
-    const res = await fetch("../api/admin/order/delete-order.php", {
+    const res = await fetch("/api/admin/order/delete-order.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: id }),
@@ -708,7 +716,7 @@ async function loadMessages() {
   messageTableBody.innerHTML =
     '<tr><td colspan="5" class="text-center">Memuat pesan...</td></tr>';
   try {
-    const res = await fetch("../api/admin/message/get-messages.php");
+    const res = await fetch("/api/admin/message/get-messages.php");
     const messages = await res.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -760,7 +768,7 @@ async function loadMessages() {
 window.deleteMessage = async (id) => {
   if (!confirm("Hapus pesan ini secara permanen?")) return;
   try {
-    const res = await fetch("../api/admin/message/delete-message.php", {
+    const res = await fetch("/api/admin/message/delete-message.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: id }),

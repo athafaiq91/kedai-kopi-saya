@@ -1,19 +1,17 @@
 <?php
-if (getenv('VERCEL')) {
-    ini_set('session.save_path', '/tmp');
-}
+require_once __DIR__ . '/../session.php';
 
-session_start();
 header('Content-Type: application/json');
 
-if (isset($_SESSION['is_admin']) && $_SESSION['is_admin'] === true) {
+$adminSession = get_admin_session();
+if ($adminSession) {
     echo json_encode([
-        'isAdmin' => true, 
-        'username' => $_SESSION['admin_name'] ?? 'Admin'
+        'isAdmin' => true,
+        'username' => $adminSession['name'] ?? 'Admin',
     ]);
 } else {
     echo json_encode([
-        'isAdmin' => false
+        'isAdmin' => false,
     ]);
 }
 ?>

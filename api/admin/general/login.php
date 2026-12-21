@@ -1,17 +1,12 @@
 <?php
-if (getenv('VERCEL')) {
-    ini_set('session.save_path', '/tmp');
-}
-session_start();
-
+require_once __DIR__ . '/../session.php';
 require_once __DIR__ . '/../../connection.php';
+
+header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
-    
-    unset($_SESSION['admin_name']);
-    unset($_SESSION['login_time']);
 
     try {
         if (!$conn) {
@@ -21,35 +16,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $conn->prepare("SELECT id, name, password FROM users WHERE username = :username LIMIT 1");
         $stmt->bindParam(':username', $username);
         $stmt->execute();
-        
+
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($user && $password === $user['password']) {
-            $_SESSION['is_admin'] = true;
-            $_SESSION['admin_name'] = $user['name'];
-            $_SESSION['login_time'] = time();
-            
-            header('Content-Type: application/json');
+        $isValidPassword = false;
+        if ($user) {
+            $storedPassword = (string) $user['password'];
+            $isValidPassword = password_verify($password, $storedPassword)
+                || hash_equals($storedPassword, $password);
+        }
+
+        if ($user && $isValidPassword) {
+            $token = create_admin_session($user['id'], $user['name']);
+            set_admin_session_cookie($token);
+
             echo json_encode([
-                'success' => true, 
+                'success' => true,
                 'username' => $user['name'],
-                'session_id' => session_id()
             ]);
         } else {
-            $_SESSION['is_admin'] = false;
+            clear_admin_session_cookie();
             http_response_code(401);
-            header('Content-Type: application/json');
             echo json_encode(['error' => 'Username atau password salah']);
         }
     } catch (Exception $e) {
+        error_log('Login error: ' . $e->getMessage());
         http_response_code(500);
-        header('Content-Type: application/json');
         echo json_encode(['error' => 'Database error']);
     }
     exit;
 }
 
 http_response_code(405);
-header('Content-Type: application/json');
 echo json_encode(['error' => 'Method not allowed']);
 ?>
