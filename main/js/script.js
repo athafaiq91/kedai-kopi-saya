@@ -44,6 +44,22 @@ function rupiah(number) {
 }
 window.rupiah = rupiah;
 
+function resolveImageUrl(img) {
+  if (!img || typeof img !== "string") return "/img/header-bg.jpeg";
+  const trimmed = img.trim();
+  if (!trimmed) return "/img/header-bg.jpeg";
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:")
+  ) {
+    return trimmed;
+  }
+  return "/img/header-bg.jpeg";
+}
+window.resolveImageUrl = resolveImageUrl;
+
 /**
  * Merender ikon bintang berdasarkan nilai rating, mendukung bintang setengah.
  * @param {number} rating Nilai rating (1.0 - 5.0).
@@ -99,42 +115,97 @@ function showModal(title, message, isSuccess = true) {
 }
 
 // --- Alpine.js Initialization ---
-document.addEventListener('alpine:init', () => {
+document.addEventListener("alpine:init", () => {
   // Komponen untuk Menu
-  Alpine.data('menuItems', () => ({
+  Alpine.data("menuItems", () => ({
     items: [],
     async init() {
       try {
-        const response = await fetch('/api/menu.php');
+        const response = await fetch("/api/menu.php");
+        if (!response.ok) {
+          console.error("Gagal memuat menu, status:", response.status);
+          return;
+        }
         const data = await response.json();
         this.items = Array.isArray(data) ? data : [];
+        this.$nextTick(() => {
+          if (typeof feather !== "undefined") feather.replace();
+        });
       } catch (error) {
-        console.error('Gagal memuat menu:', error);
+        console.error("Gagal memuat menu:", error);
       }
-    }
+    },
   }));
 
   // Komponen untuk Produk
-  Alpine.data('products', () => ({
+  Alpine.data("products", () => ({
     items: [],
     async init() {
       try {
-        const response = await fetch('/api/products.php');
+        const response = await fetch("/api/products.php");
+        if (!response.ok) {
+          console.error("Gagal memuat produk, status:", response.status);
+          return;
+        }
         const data = await response.json();
-        this.items = Array.isArray(data) ? data : [];
+        this.items = Array.isArray(data)
+          ? data.map((item) => ({
+              ...item,
+              price: Number(item.price),
+              rating: Number(item.rating || 5),
+            }))
+          : [];
+        this.$nextTick(() => {
+          if (typeof feather !== "undefined") feather.replace();
+        });
       } catch (error) {
-        console.error('Gagal memuat produk:', error);
+        console.error("Gagal memuat produk:", error);
       }
     },
-    // Fungsi tambahan untuk produk
     rupiah(number) {
-      return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-      }).format(number);
-    }
+      return window.rupiah(number);
+    },
   }));
+
+  // Store keranjang belanja (dipulihkan dari commit sebelum 9de85bc)
+  Alpine.store("cart", {
+    items: JSON.parse(localStorage.getItem("cart_items")) || [],
+    get total() {
+      return this.items.reduce(
+        (sum, item) => sum + Number(item.price) * item.quantity,
+        0,
+      );
+    },
+    get quantity() {
+      return this.items.reduce((sum, item) => sum + item.quantity, 0);
+    },
+    save() {
+      localStorage.setItem("cart_items", JSON.stringify(this.items));
+    },
+    add(newItem) {
+      const existing = this.items.find((item) => item.id === newItem.id);
+      if (existing) {
+        existing.quantity++;
+      } else {
+        this.items.push({
+          ...newItem,
+          price: Number(newItem.price),
+          quantity: 1,
+        });
+      }
+      this.save();
+    },
+    remove(id) {
+      const item = this.items.find((i) => i.id === id);
+      if (!item) return;
+      if (item.quantity > 1) {
+        item.quantity--;
+      } else {
+        this.items = this.items.filter((i) => i.id !== id);
+      }
+      this.save();
+    },
+  });
 });
 
 // --- UI Interactions ---

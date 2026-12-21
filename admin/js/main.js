@@ -12,6 +12,23 @@ const rupiah = (number) => {
   }).format(number);
 };
 
+const FALLBACK_IMG = "/img/header-bg.jpeg";
+
+function resolveImageUrl(img) {
+  if (!img || typeof img !== "string") return FALLBACK_IMG;
+  const trimmed = img.trim();
+  if (!trimmed) return FALLBACK_IMG;
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:")
+  ) {
+    return trimmed;
+  }
+  return FALLBACK_IMG;
+}
+
 // --- Elemen DOM ---
 const loginSection = document.getElementById("loginSection");
 const dashboardSection = document.getElementById("dashboardSection");
@@ -136,21 +153,18 @@ async function loadProducts() {
       .map(
         (p) => `
         <tr>
-            <td><img src="../img/products/${
-              p.img
-            }?t=${new Date().getTime()}" alt="${
+            <td><img src="${resolveImageUrl(p.img)}" alt="${
               p.name
-            }" onerror="this.src='../img/header-bg.jpeg'" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
+            }" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
             <td>
-                <img src="${p.img}" 
-                     alt="${p.name}" 
-                     style="width:50px; height:50px; object-fit:cover;">
+                <strong>${p.name}</strong><br>
+                <small style="color:#888;">Rating: ${Number(p.rating || 5.0).toFixed(1)} ★</small>
             </td>
             <td>${rupiah(p.price)}</td>
             <td>
                 <button class="action-btn btn-edit" onclick="editProduct(${
                   p.id
-                }, '${p.name.replace(/'/g, "\\'")}', '${p.img}', ${p.price}, ${
+                }, '${String(p.name).replace(/'/g, "\\'")}', '${String(p.img || "").replace(/'/g, "\\'")}', ${p.price}, ${
                   p.rating || 5.0
                 })">Edit</button>
                 <button class="action-btn btn-delete" onclick="deleteProduct(${
@@ -218,7 +232,10 @@ if (productForm) {
           throw new Error(uploadJson.message || "Gagal upload gambar");
         }
 
-        finalImageName = uploadJson.data.fileName;
+        finalImageName = uploadJson.data.url || uploadJson.data.fileName;
+        if (!finalImageName) {
+          throw new Error("URL gambar tidak ditemukan pada respons server.");
+        }
       }
       const productData = {
         id: id,
@@ -356,19 +373,17 @@ async function loadMenu() {
       .map(
         (m) => `
         <tr>
-            <td><img src="../img/menu/${
-              m.img
-            }?t=${new Date().getTime()}" alt="${
+            <td><img src="${resolveImageUrl(m.img)}" alt="${
               m.name
-            }" onerror="this.src='../img/header-bg.jpeg'" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
+            }" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
             <td>
                 <strong>${m.name}</strong><br>
-                <small style="color:#888;">${m.img}</small>
+                <small style="color:#888;">${m.img || ""}</small>
             </td>
             <td>
                 <button class="action-btn btn-edit" onclick="editMenu(${
                   m.id
-                }, '${m.name.replace(/'/g, "\\'")}', '${m.img}')">Edit</button>
+                }, '${String(m.name).replace(/'/g, "\\'")}', '${String(m.img || "").replace(/'/g, "\\'")}')">Edit</button>
                 <button class="action-btn btn-delete" onclick="deleteMenu(${
                   m.id
                 })">Hapus</button>
@@ -428,7 +443,10 @@ if (menuForm) {
           throw new Error(uploadJson.message || "Gagal upload gambar menu");
         }
 
-        finalImageName = uploadJson.data.fileName;
+        finalImageName = uploadJson.data.url || uploadJson.data.fileName;
+        if (!finalImageName) {
+          throw new Error("URL gambar menu tidak ditemukan pada respons server.");
+        }
       }
 
       const menuData = {
