@@ -105,8 +105,9 @@ document.addEventListener('alpine:init', () => {
     items: [],
     async init() {
       try {
-        const response = await fetch('../../api/menu.php'); // Sesuaikan folder API Anda
-        this.items = await response.json();
+        const response = await fetch('/api/menu.php');
+        const data = await response.json();
+        this.items = Array.isArray(data) ? data : [];
       } catch (error) {
         console.error('Gagal memuat menu:', error);
       }
@@ -118,8 +119,9 @@ document.addEventListener('alpine:init', () => {
     items: [],
     async init() {
       try {
-        const response = await fetch('../../api/products.php'); // Sesuaikan folder API Anda
-        this.items = await response.json();
+        const response = await fetch('/api/products.php');
+        const data = await response.json();
+        this.items = Array.isArray(data) ? data : [];
       } catch (error) {
         console.error('Gagal memuat produk:', error);
       }
@@ -254,7 +256,7 @@ function initCheckout() {
     formData.append("total", total);
 
     try {
-      const response = await fetch("api/main/place-order.php", {
+      const response = await fetch("/api/main/place-order.php", {
         method: "POST",
         body: formData,
       });
@@ -304,7 +306,7 @@ function initContactForm() {
     const formData = new FormData(form);
 
     try {
-      const response = await fetch("api/main/submit-contact.php", {
+      const response = await fetch("/api/main/submit-contact.php", {
         method: "POST",
         body: formData,
       });

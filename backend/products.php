@@ -1,7 +1,4 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
 require_once __DIR__ . '/connection.php';
 
 header('Content-Type: application/json');
@@ -12,6 +9,7 @@ try {
         throw new Exception("Koneksi database tidak terdefinisi.");
     }
 
+    $query = "SELECT id, name, img, price, rating FROM products ORDER BY id";
     $stmt = $conn->query($query);
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
